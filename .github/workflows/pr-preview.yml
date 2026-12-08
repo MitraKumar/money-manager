@@ -70,9 +70,11 @@ jobs:
 
       - name: Build the preview image
         if: github.event.action != 'closed'
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
         run: |
           image="$PREVIEW_REGION-docker.pkg.dev/$PREVIEW_PROJECT/$PREVIEW_REPOSITORY/app:$GITHUB_SHA"
-          docker build --tag "$image" .
+          docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY --tag "$image" .
           printf 'PREVIEW_IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
 
       - uses: google-github-actions/auth@v3
