@@ -33,10 +33,36 @@ unset DATABASE_URL
 
 A result of `1` confirms database connectivity. Keep the connection string out of Git, React configuration, PR comments, and chat.
 
-## Connect the app after the migrations land
+## Shared staging setup for backend work
 
-The current scaffold exposes a health endpoint and has a DBML design. Apply versioned SQL migrations after they are implemented. Then configure Go with a restricted runtime database role and a pooled `DATABASE_URL` supplied through Secret Manager. Keep migration credentials separate.
+The linked Neon project is `flat-forest-12978735` in Singapore. Use its schema-only `staging` branch (`br-withered-mouse-bisx8pyy`) for synthetic data. The branch was created without copying rows from the default branch. Keep local and CI tests on disposable Postgres so agents can develop and verify changes without staging credentials.
 
-When enabling database-backed PR previews, create each PR branch from the synthetic preview baseline, run that PR's migrations, and inject its database secret into that tagged Cloud Run revision. Clean up the branch and secret when the PR closes. Existing fixture previews can continue using the current workflow. Production gets its own Neon project and separately scoped release credentials.
+Use the following staging resource names in Google Cloud project `money-manager-517117`, region `asia-south1`:
+
+| Resource | Name |
+| --- | --- |
+| Cloud Run staging runtime identity | `money-manager-staging@money-manager-517117.iam.gserviceaccount.com` |
+| Restricted Neon database role | `staging_app` |
+| Pooled runtime connection secret | `money-manager-staging-db:1` |
+| Cloud Run connectivity job | `money-manager-staging-db-check` |
+
+### Repeat the cloud connectivity check
+
+Run the existing Cloud Run job with a Google Cloud identity allowed to execute and inspect it. The job reads its own Secret Manager reference and verifies TLS, login, and the restricted database role. Reviewers and agents can use the execution status without reading the connection string.
+
+```sh
+gcloud run jobs execute money-manager-staging-db-check \
+  --project money-manager-517117 --region asia-south1 --wait
+```
+
+The first runtime-only execution, `money-manager-staging-db-check-4mc6g`, passed. The bootstrap secret version was disabled and its runtime access was removed before this check.
+
+### Connect a staging revision
+
+Mount a numbered version of the runtime secret as `DATABASE_URL` on a **staging** revision running as the staging identity. Go checks the configured database at `GET /v1/health`. It returns HTTP 200 with `"database":"ok"` on success or HTTP 503 with `"database":"unavailable"` on a failed check. Fixture previews can omit `DATABASE_URL` and receive HTTP 200 with `"database":"not_configured"`.
+
+For a local check, load the environment file explicitly or supply `DATABASE_URL` to the Go process. The server does not read dotenv files directly. Use a direct connection and a separate migration identity for schema changes. Apply only checked-in, versioned migrations and record the version against the deployed revision. Favor additive migrations so the previous revision remains compatible during rollback. A Cloud Run traffic rollback does not undo schema changes. [Cloud Run secrets](https://docs.cloud.google.com/run/docs/configuring/services/secrets)
+
+Staging is separate from the PR fixture service. Once per-PR database previews are needed, use synthetic branch data and per-PR secrets. The current preview workflow can continue deploying fixtures while local ledger work proceeds. Verify the deployed owner-scoped read/write flow after the migrations and ledger handlers land. [Staging integration issue](https://github.com/MitraKumar/money-manager/issues/13) · [Ledger acceptance scenario](api/README.md)
 
 [MVP schema](architecture/db-structure.dbml) · [Cloud Run preview setup](cloud-run-preview-setup.md) · [Clerk browser authentication](adrs/adr-0003-clerk-browser-authentication.md)
