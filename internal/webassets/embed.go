@@ -19,9 +19,21 @@ func Register(mux *http.ServeMux) error {
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		files.ServeHTTP(w, r)
 	})
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-cache")
-		files.ServeHTTP(w, r)
-	})
+	// Match only the front-end routes. Unknown API paths and missing assets
+	// must still return 404 rather than being masked by the React entry point.
+	for _, pattern := range []string{
+		"GET /{$}",
+		"GET /overview", "GET /overview/{$}",
+		"GET /transactions", "GET /transactions/{$}",
+		"GET /transactions/{id}", "GET /transactions/{id}/{$}",
+		"GET /accounts", "GET /accounts/{$}",
+		"GET /accounts/{id}", "GET /accounts/{id}/{$}",
+		"GET /settings", "GET /settings/{$}",
+	} {
+		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeFileFS(w, r, assets, "index.html")
+		})
+	}
 	return nil
 }
