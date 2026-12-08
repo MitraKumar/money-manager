@@ -1,0 +1,9 @@
+.git
+.agents
+.aws
+.codex
+docs
+pocs
+web/node_modules
+internal/webassets/dist
+**/.env*

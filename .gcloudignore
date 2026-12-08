@@ -1,0 +1,8 @@
+.gcloudignore
+.git
+#!include:.gitignore
+.agents/
+.aws/
+.codex/
+.env*
+**/.env*

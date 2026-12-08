@@ -1,1 +1,3 @@
 pocs/
+/web/node_modules/
+/internal/webassets/dist/
