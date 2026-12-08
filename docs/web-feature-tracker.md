@@ -33,6 +33,10 @@ Deploy the React static build and Go service together on Cloud Run, with Neon Po
 
 Native widgets, app icons, referral rewards, paid editions, local PC pairing, and optional app-level biometric locking need explicit product decisions before becoming web tasks. Bank feeds, payment execution, and receipt OCR are outside this parity scope.
 
+## Future scope
+
+- [ ] **FUTURE-01 - Application-level encryption for account data.** Evaluate encrypting sensitive account fields in Go before writing them to Neon so a readable database dump exposes only ciphertext for those fields. Decide whether the scope includes account names, opening balances, transaction amounts, or descriptions. Define key storage and rotation, then assess the impact on balance calculations, reporting, and search.
+
 ## MCP server extension
 
 Serve a remote Streamable HTTP MCP endpoint from the Go service on Cloud Run. Keep browser sign-in and MCP client authorization linked through the same ledger identity. Choose and verify the client and authorization-server compatibility before rollout. [MCP transport reference](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [MCP authorization reference](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
