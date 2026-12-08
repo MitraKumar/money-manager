@@ -1,6 +1,6 @@
 # Money Manager application structure
 
-Money Manager uses one Go module and one deployable server. Organize business logic by capability and keep HTTP, MCP, and database code at the boundaries. Build the Vite React frontend into static assets and embed them in the Go binary for the Cloud Run deployment. [Software stack ADR](../adrs/adr-0001-software-stack.md) · [Deployment guide](../cloud-run-deployment-guide.md)
+Money Manager uses one Go module and one deployable server. Organize business logic by capability and keep HTTP, MCP, and database code at the boundaries. Build the Vite React frontend into static assets and embed them in the Go binary for the Cloud Run deployment. [Application structure ADR](../adrs/adr-0002-application-structure.md) · [Software stack ADR](../adrs/adr-0001-software-stack.md) · [Deployment guide](../cloud-run-deployment-guide.md)
 
 ## Directory layout
 
