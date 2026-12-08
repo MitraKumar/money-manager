@@ -1,0 +1,114 @@
+.mm-ov {
+  --ov-surface: var(--mm-surface, #fff);
+  --ov-border: var(--mm-border, #dce5df);
+  --ov-ink: var(--mm-ink, #172721);
+  --ov-muted: var(--mm-muted, #4e645b);
+  --ov-green: var(--mm-green, #126047);
+  --ov-tint: var(--mm-tint, #e2f0e8);
+  width: min(100%, 76rem);
+  display: grid;
+  gap: 1.35rem;
+  color: var(--ov-ink);
+}
+.mm-ov h1, .mm-ov h2, .mm-ov p, .mm-ov dl, .mm-ov dd { margin: 0; }
+.mm-ov h1 {
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -.035em;
+}
+.mm-ov h2 { font-size: 1.025rem; font-weight: 700; line-height: 1.3; }
+.mm-ov__muted { color: var(--ov-muted); }
+.mm-ov .mm-ov__footnote { font-size: .85rem; margin-top: .45rem; }
+.mm-ov .mm-ov__kicker {
+  color: var(--ov-green);
+  font-size: .72rem;
+  font-weight: 780;
+  margin-bottom: .375rem;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.mm-ov__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .85rem 1.25rem;
+}
+.mm-ov__header h1 + p { margin-top: .45rem; }
+.mm-ov__period { display: grid; gap: .3rem; }
+.mm-ov__period label { font-size: .8rem; font-weight: 650; }
+.mm-ov__month-controls { display: flex; gap: .25rem; max-width: 100%; }
+.mm-ov__month-controls input, .mm-ov button {
+  background: var(--ov-surface);
+  color: var(--ov-ink);
+  border: 1px solid var(--ov-border);
+  border-radius: .5rem;
+  min-height: 2.75rem;
+  font: inherit;
+}
+.mm-ov__month-controls input { min-width: 0; padding: .35rem .65rem; }
+.mm-ov button { cursor: pointer; font-weight: 650; }
+.mm-ov button:disabled { cursor: not-allowed; opacity: .55; }
+.mm-ov__month-controls button { width: 2.75rem; flex: 0 0 2.75rem; font-size: 1.375rem; }
+.mm-ov button:not(:disabled):hover { color: var(--ov-green); border-color: var(--ov-green); }
+.mm-ov :focus-visible { outline: 2px solid var(--ov-green); outline-offset: 2px; }
+.mm-ov .mm-ov__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+  margin-top: .55rem;
+}
+.mm-ov__metric, .mm-ov__card {
+  min-width: 0;
+  border: 1px solid var(--ov-border);
+  border-radius: .85rem;
+  background: var(--ov-surface);
+  padding: clamp(.8rem, 2vw, 1.15rem);
+}
+.mm-ov__metric dt { font-size: .85rem; color: var(--ov-muted); font-weight: 650; }
+.mm-ov .mm-ov__metric dd {
+  margin-top: .35rem;
+  font-size: clamp(1.1rem, 2.4vw, 1.8rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.mm-ov__metric[data-tone="net"] { background: var(--ov-tint); }
+.mm-ov__metric[data-tone="income"] dd, .mm-ov__metric[data-tone="net"] dd { color: var(--ov-green); }
+.mm-ov__metric[data-tone="negative"] dd { color: #8d2828; }
+.mm-ov__breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.mm-ov__category-list, .mm-ov__account-list { list-style: none; margin: .6rem 0 0; padding: 0; }
+.mm-ov__category-list a {
+  display: grid;
+  gap: .325rem;
+  padding: .55rem .25rem;
+  border-radius: .35rem;
+  color: var(--ov-ink);
+  text-decoration: none;
+}
+.mm-ov__category-list a:hover { text-decoration: underline; color: var(--ov-green); }
+.mm-ov__row-text { display: flex; align-items: start; justify-content: space-between; gap: .5rem 1rem; }
+.mm-ov__row-text > span, .mm-ov__row-text > strong { min-width: 0; overflow-wrap: anywhere; }
+.mm-ov__row-text > strong { text-align: end; font-variant-numeric: tabular-nums; }
+.mm-ov__row-text small { display: block; color: var(--ov-muted); text-transform: capitalize; }
+.mm-ov__track { display: block; overflow: hidden; height: .3rem; border-radius: .25rem; background: var(--ov-tint); }
+.mm-ov__track span { display: block; height: 100%; background: var(--ov-green); border-radius: inherit; }
+.mm-ov__account-list li { padding: .57rem 0; }
+.mm-ov__account-list li + li { border-top: 1px solid var(--ov-border); }
+.mm-ov .mm-ov__empty { margin-top: .6rem; }
+.mm-ov__export { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
+.mm-ov__export button { padding-inline: .75rem; }
+
+@media (max-width: 49rem) {
+  .mm-ov__breakdown { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 36rem) {
+  .mm-ov { gap: 1.15rem; }
+  .mm-ov .mm-ov__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .mm-ov__metric:last-child { grid-column: 1 / -1; }
+  .mm-ov__header, .mm-ov__export { align-items: stretch; }
+  .mm-ov__period, .mm-ov__export button { width: 100%; }
+  .mm-ov__month-controls input { flex: 1; }
+}
