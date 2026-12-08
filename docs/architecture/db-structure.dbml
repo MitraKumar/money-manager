@@ -1,0 +1,140 @@
+Project money_manager_mvp {
+  database_type: 'PostgreSQL'
+  Note: '''
+  Proposed MVP schema for Neon Postgres. Covers sign-in identity, browser sessions, accounts, categories,
+  income, expenses, transfers, and ledger-backed reports and exports.
+  One currency per user in the MVP. Amounts are integer minor units of that currency.
+  Go validates the currency and timezone and prevents currency changes once an account
+  exists. Tags, subcategories, budgets, receipts, recurrence, persisted drafts,
+  and MCP authorization storage are deferred. No migrations have been applied.
+  '''
+}
+
+Enum transaction_kind {
+  income
+  expense
+  transfer
+}
+
+Table users {
+  id uuid [pk]
+  identity_issuer text [not null]
+  identity_subject text [not null]
+  display_name text [note: 'Optional profile name supplied by the sign-in provider.']
+  email text [note: 'Optional profile email. May change and is not used to identify the ledger owner.']
+  currency_code varchar(3) [not null]
+  timezone text [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (identity_issuer, identity_subject) [unique]
+  }
+
+  Note: 'Map the verified sign-in identity to the internal ledger owner. The identity provider manages sign-in credentials.'
+}
+
+Table sessions {
+  token_hash bytea [pk, note: 'SHA-256 digest of a cryptographically random opaque browser token.']
+  user_id uuid [not null, ref: > users.id]
+  created_at timestamptz [not null, default: `now()`]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+
+  indexes {
+    user_id
+    expires_at
+  }
+
+  checks {
+    `octet_length(token_hash) = 32`
+    `expires_at > created_at`
+    `revoked_at IS NULL OR revoked_at >= created_at`
+  }
+
+  Note: '''
+  Go sends the raw token in a Secure, HttpOnly, SameSite=Lax cookie and stores only
+  its digest. Requests resolve the user through a session with no revocation and
+  an expiry in the future. Logout revokes the session and clears the cookie.
+  Protect state-changing browser requests against CSRF. MCP authorization is separate.
+  '''
+}
+
+Table accounts {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  name text [not null]
+  kind text [not null, note: 'Validated in Go. For example, cash, bank, savings, credit card, or loan.']
+  opening_balance_minor bigint [not null, default: 0]
+  opening_date date [not null]
+  archived_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, id) [unique]
+  }
+
+  Note: '''
+  Opening balance is the balance immediately before transactions on opening_date.
+  Positive balances represent funds held and negative balances represent debt.
+  Archive accounts to preserve history. Derive balances from the opening balance
+  and active transactions on or after the opening date. Reject transactions before
+  either affected account's opening date. Opening balances do not count as income.
+  '''
+}
+
+Table categories {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  name text [not null]
+  kind transaction_kind [not null]
+  archived_at timestamptz
+
+  indexes {
+    (user_id, id, kind) [unique]
+  }
+
+  checks {
+    `kind IN ('income', 'expense')`
+  }
+}
+
+Table transactions {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  kind transaction_kind [not null]
+  account_id uuid [not null, note: 'Account affected by an income or expense, or the source of a transfer.']
+  destination_account_id uuid [note: 'Required only for a transfer.']
+  category_id uuid [note: 'Optional for income and expenses.']
+  amount_minor bigint [not null]
+  occurred_on date [not null, note: 'Accounting date in the user timezone.']
+  description text [not null]
+  revision integer [not null, default: 1]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz
+
+  indexes {
+    (user_id, occurred_on, id)
+    (user_id, account_id, occurred_on)
+    (user_id, destination_account_id, occurred_on)
+  }
+
+  checks {
+    `amount_minor > 0`
+    `revision > 0`
+    `(kind = 'transfer' AND destination_account_id IS NOT NULL AND destination_account_id <> account_id AND category_id IS NULL) OR (kind IN ('income', 'expense') AND destination_account_id IS NULL)`
+  }
+
+  Note: '''
+  Rows represent confirmed transactions. For a transfer, one row debits the source
+  and credits the destination by the same amount. Exclude transfers from income
+  and expense totals and soft-deleted rows from all balances and reports.
+  Go scopes reads and writes by the authenticated user and checks the expected revision
+  on edits and deletes. Reuse the same transaction ID when retrying a create and
+  reject reuse for a different request. Do not recreate a soft-deleted transaction.
+  '''
+}
+
+Ref: transactions.(user_id, account_id) > accounts.(user_id, id)
+Ref: transactions.(user_id, destination_account_id) > accounts.(user_id, id)
+Ref: transactions.(user_id, category_id, kind) > categories.(user_id, id, kind)
