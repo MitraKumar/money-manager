@@ -18,6 +18,7 @@ dev:
 	npm --prefix web run dev
 
 check: build
+	npm --prefix web test
 	go test ./...
 	go vet ./...
 
