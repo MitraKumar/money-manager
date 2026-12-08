@@ -24,7 +24,7 @@ func TestFrontendRoutes(t *testing.T) {
 
 	for _, route := range []string{
 		"/overview", "/overview/", "/transactions?accountId=a", "/transactions/new",
-		"/transactions/example-id", "/accounts", "/accounts/example-id/", "/settings",
+		"/transactions/example-id", "/accounts", "/accounts/example-id/", "/settings", "/sign-in", "/sign-up", "/onboarding",
 	} {
 		t.Run(route, func(t *testing.T) {
 			response := httptest.NewRecorder()

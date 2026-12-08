@@ -29,6 +29,9 @@ func Register(mux *http.ServeMux) error {
 		"GET /accounts", "GET /accounts/{$}",
 		"GET /accounts/{id}", "GET /accounts/{id}/{$}",
 		"GET /settings", "GET /settings/{$}",
+		"GET /sign-in", "GET /sign-in/{$}",
+		"GET /sign-up", "GET /sign-up/{$}",
+		"GET /onboarding", "GET /onboarding/{$}",
 	} {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-cache")

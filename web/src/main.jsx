@@ -3,13 +3,14 @@ import '@astryxdesign/core/astryx.css';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
+import AuthGate from './features/auth/AuthGate.jsx';
 import { applyFixtureAction, balancesAsOf, createFixtureLedger } from './ledgerFixtures.js';
 import { Accounts, Settings } from './features/Accounts.jsx';
 import { AddTransactionDialog } from './features/AddTransactionDialog.jsx';
 import { Overview } from './features/Overview.jsx';
 import { TransactionDetail, Transactions } from './features/Transactions.jsx';
 
-function MoneyManager() {
+function MoneyManager({ signOut }) {
   const [snapshot, setSnapshot] = useState(createFixtureLedger);
   const current = useRef(snapshot);
   const [adding, setAdding] = useState(false);
@@ -67,7 +68,7 @@ function MoneyManager() {
         Sample ledger. Changes reset when you reload this page.
       </p>
       <div className="mm-transaction-feedback" role="status">{feedback}</div>
-      {Screen ? <Screen key={path} {...route} path={path} navigate={navigate} ledger={ledger} /> : <h1>Page not found</h1>}
+      {Screen ? <Screen key={path} {...route} path={path} navigate={navigate} ledger={ledger} signOut={signOut} /> : <h1>Page not found</h1>}
       {(adding || directAdd) && (
         <AddTransactionDialog
           ledger={ledger}
@@ -86,4 +87,8 @@ function MoneyManager() {
   }} />;
 }
 
-createRoot(document.getElementById('root')).render(<MoneyManager />);
+createRoot(document.getElementById('root')).render(
+  <AuthGate publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
+    {(signOut) => <MoneyManager signOut={signOut} />}
+  </AuthGate>,
+);

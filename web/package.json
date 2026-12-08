@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.16",
+    "@clerk/react": "6.20.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
