@@ -31,7 +31,7 @@ export default function App() {
     <Layout
       content={
         <LayoutContent>
-          <h1>Money Manager</h1>
+          <h1>Money Manager!!!!!!!!!!!!</h1>
           <output>
             <Text type="large">{status}</Text>
           </output>
