@@ -22,6 +22,12 @@ Set `VITE_CLERK_PUBLISHABLE_KEY` to your Clerk development instance's publishabl
 
 A signed-in browser calls `GET /v1/me` and submits setup to `PUT /v1/onboarding`. These endpoints are specified in the OpenAPI contract and tracked in [issue #17](https://github.com/MitraKumar/money-manager/issues/17). Builds without the publishable key serve the sample ledger for fixture reviews. [Browser authentication ADR](docs/adrs/adr-0003-clerk-browser-authentication.md)
 
+## Local Postgres
+
+Run `docker compose up -d --wait postgres`, then `docker compose run --rm -T migrate up`.
+See the [local Postgres guide](docs/local-postgres.md) for the development connection,
+schema verification, and reset commands. No Neon credentials are needed.
+
 ## Deploy
 
 ```sh
