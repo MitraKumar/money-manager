@@ -7,3 +7,5 @@ pocs
 web/node_modules
 internal/webassets/dist
 **/.env*
+
+gha-creds-*.json

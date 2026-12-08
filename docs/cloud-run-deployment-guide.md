@@ -64,8 +64,6 @@ gcloud run services update-traffic YOUR_SERVICE_NAME \
 
 Plan database migrations so the previous application revision can still run after a rollback. Traffic changes do not reverse database migrations. [Cloud Run rollback guide](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration)
 
-## Planned CI/CD and pull request deployments
+## CI/CD and pull request deployments
 
-Expand this section after CI/CD research and testing. The intended workflow is to run checks and create a test deployment for each opened pull request, update it when new commits are pushed, and report its URL and smoke-test result on the PR. Use isolated test data and credentials, and clean up the deployment when the PR closes. Define the automated release workflow for changes merged to the release branch during the same research.
-
-CI/CD research will determine the runner, Google Cloud identity and permissions, preview isolation strategy, migration workflow, production approval and rollback process, and cost limits for concurrent previews.
+The repository has a [Cloud Run PR preview workflow](cloud-run-preview-setup.md) that builds tagged previews for same-repository PRs targeting `main` and removes the tag when the PR closes. Configure the preview project and GitHub identity before enabling deploys. Automated production releases remain planned.

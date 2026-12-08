@@ -1,0 +1,144 @@
+name: PR preview
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-run-preview-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make check
+
+  preview:
+    if: >-
+      ${{ always() && !cancelled() &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          (github.event.action == 'closed' || needs.check.result == 'success') }}
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    env:
+      PREVIEW_PROJECT: ${{ vars.GCP_PREVIEW_PROJECT }}
+      PREVIEW_REGION: ${{ vars.GCP_PREVIEW_REGION }}
+      PREVIEW_SERVICE: ${{ vars.GCP_PREVIEW_SERVICE || 'money-manager-preview' }}
+      PREVIEW_REPOSITORY: ${{ vars.GCP_PREVIEW_REPOSITORY || 'money-manager-preview' }}
+      PREVIEW_TAG: pr-${{ github.event.pull_request.number }}
+    steps:
+      - name: Validate preview configuration
+        env:
+          PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          DEPLOYER: ${{ vars.GCP_PREVIEW_DEPLOYER }}
+        run: |
+          for name in PREVIEW_PROJECT PREVIEW_REGION PROVIDER DEPLOYER; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing preview configuration: $name. See docs/cloud-run-preview-setup.md."
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@v6
+        if: github.event.action != 'closed'
+        with:
+          persist-credentials: false
+
+      - name: Build the preview image
+        if: github.event.action != 'closed'
+        run: |
+          image="$PREVIEW_REGION-docker.pkg.dev/$PREVIEW_PROJECT/$PREVIEW_REPOSITORY/app:$GITHUB_SHA"
+          docker build --tag "$image" .
+          printf 'PREVIEW_IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_PREVIEW_DEPLOYER }}
+          project_id: ${{ vars.GCP_PREVIEW_PROJECT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Deploy, verify, and publish the preview URL
+        if: github.event.action != 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          current_head="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq 'select(.state == "open" and .base.ref == "main") | .head.sha')"
+          if [[ "$current_head" != "$HEAD_SHA" ]]; then
+            echo "Skipping a closed or superseded PR revision."
+            exit 0
+          fi
+
+          gcloud run services describe "$PREVIEW_SERVICE" \
+            --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" --format='value(metadata.name)' > /dev/null
+          gcloud auth configure-docker "$PREVIEW_REGION-docker.pkg.dev" --quiet
+          docker push "$PREVIEW_IMAGE"
+          image_repository="${PREVIEW_IMAGE%:*}"
+          image_digest="$(docker image inspect --format '{{json .RepoDigests}}' "$PREVIEW_IMAGE" |
+            jq --arg prefix "$image_repository@" -er 'first(.[] | select(startswith($prefix)))')"
+          gcloud run deploy "$PREVIEW_SERVICE" \
+            --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" \
+            --image "$image_digest" --no-traffic --tag "$PREVIEW_TAG" \
+            --min-instances 0 --max-instances 1 --quiet
+
+          preview_url="$(gcloud run services describe "$PREVIEW_SERVICE" \
+            --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" --format=json |
+            jq --arg tag "$PREVIEW_TAG" -er '.status.traffic[] | select(.tag == $tag) | .url')"
+          curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$preview_url/" > /dev/null
+          curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$preview_url/v1/health" |
+            jq -e '.status == "ok"' > /dev/null
+
+          {
+            printf '%s\n\n' '<!-- cloud-run-pr-preview -->'
+            printf 'Preview: %s\n\n' "$preview_url"
+            printf 'PR head: `%s`\n\n' "$HEAD_SHA"
+            printf 'The PR merge build passed `make check` and the preview HTTP smoke checks.\n'
+          } > "$RUNNER_TEMP/pr-preview-comment.md"
+          comments="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
+          comment_id="$(gh api --paginate "$comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- cloud-run-pr-preview -->"))) | .id' | tail -n 1)"
+          if [[ -n "$comment_id" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" \
+              --field body=@"$RUNNER_TEMP/pr-preview-comment.md" > /dev/null
+          else
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/pr-preview-comment.md"
+          fi
+          printf '### Cloud Run preview\n\n%s\n' "$preview_url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the preview tag
+        if: github.event.action == 'closed'
+        run: |
+          traffic="$(gcloud run services describe "$PREVIEW_SERVICE" \
+            --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" --format=json)"
+          if jq --arg tag "$PREVIEW_TAG" -e 'any(.status.traffic[]?; .tag == $tag)' <<< "$traffic" > /dev/null; then
+            gcloud run services update-traffic "$PREVIEW_SERVICE" \
+              --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" \
+              --remove-tags "$PREVIEW_TAG" --quiet
+          fi
