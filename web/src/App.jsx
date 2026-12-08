@@ -11,7 +11,7 @@ export default function App() {
 
     async function checkHealth() {
       try {
-        const response = await fetch('/api/health', { signal: controller.signal });
+        const response = await fetch('/v1/health', { signal: controller.signal });
         if (!response.ok || (await response.json()).status !== 'ok') {
           throw new Error('Unexpected health response');
         }

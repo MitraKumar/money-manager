@@ -7,6 +7,6 @@ export default defineConfig({
   },
   esbuild: { jsx: 'automatic' },
   server: {
-    proxy: { '/api': 'http://localhost:8080' },
+    proxy: { '/v1': 'http://localhost:8080' },
   },
 });

@@ -10,9 +10,9 @@ Use Node 24, Go 1.26 or newer, and Make. From the repository root:
 make run
 ```
 
-Open `http://localhost:8080`. The page displays the status of the same-origin `/api/health` endpoint.
+Open `http://localhost:8080`. The page displays the status of the same-origin `/v1/health` endpoint.
 
-For React hot reload, keep Go running on port 8080 and run `make dev` in another terminal. Open the Vite URL printed in that terminal. Vite proxies `/api` requests to Go.
+For React hot reload, keep Go running on port 8080 and run `make dev` in another terminal. Open the Vite URL printed in that terminal. Vite proxies `/v1` requests to Go.
 
 Run `make check` to build React and run Go's package and vet checks.
 
@@ -26,4 +26,4 @@ The default Cloud Run service name is `money-manager`. Set `SERVICE` to override
 
 ## Current scope
 
-The scaffold includes the Vite frontend, Go server, health endpoint, and single-container build. Clerk, Neon persistence, ledger workflows, and MCP are tracked in the [feature tracker](docs/web-feature-tracker.md). See the [application structure guide](docs/architecture/application-structure.md) for package boundaries.
+The scaffold includes the Vite frontend, Go server, health endpoint, and single-container build. Clerk, Neon persistence, ledger workflows, and MCP are tracked in the [feature tracker](docs/web-feature-tracker.md). See the [API review guide](docs/api/README.md) and the [application structure guide](docs/architecture/application-structure.md) for package boundaries.
