@@ -1,8 +1,8 @@
 # AGENTS.md
 
-## Git commit workflow
+## Git and GitHub workflow
 
-Follow the [Git commit workflow](docs/git-commit-workflow.md) when preparing commits. Commit or push only when the user explicitly requests the respective action.
+Follow the [GitHub workflow](docs/github-workflow.md) for issue branches, verification, and PR handoff, and the [Git commit workflow](docs/git-commit-workflow.md) for commit messages. Commit or push only when requested directly or as part of a requested PR. Merge only when explicitly requested.
 
 ## Application structure
 
