@@ -45,5 +45,5 @@ The script sets the following Actions variables. WIF exchanges a short-lived Git
 ## Improvements after the pilot
 
 - Add an Artifact Registry retention policy for old preview images. Removing a tag retires the URL and leaves the stored image subject to registry retention and billing.
-- Use restricted reviewer access and authenticated smoke checks before previews include non-public data. When Clerk and Neon are needed, give previews separate test credentials and isolated test data.
+- Use restricted reviewer access and authenticated smoke checks before previews include non-public data. When Clerk and Neon are needed, give previews separate test credentials and isolated test data. See the [Neon setup guide](neon-setup.md).
 - Pin GitHub Actions to reviewed commit SHAs and keep them updated. If preview service updates from several PRs start conflicting, add a retry for Cloud Run operation conflicts or move to isolated per-PR services.
