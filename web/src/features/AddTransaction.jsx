@@ -18,7 +18,7 @@ function emptyDraft(timezone) {
   };
 }
 
-export function AddTransaction({ navigate, ledger }) {
+export function AddTransaction({ onCancel, onSaved, onGoToAccounts, headingId, ledger }) {
   const { profile: { currency, timezone }, accounts, categories, createTransaction } = ledger;
   const uid = useId();
   const requestIds = useRef(new Map());
@@ -27,7 +27,6 @@ export function AddTransaction({ navigate, ledger }) {
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
-  const [saved, setSaved] = useState(false);
   const isTransfer = fields.kind === 'transfer';
   const availableCategories = categories.filter(({ kind }) => kind === fields.kind);
   const destinationAccounts = accounts.filter(({ id }) => id !== fields.accountId);
@@ -69,7 +68,7 @@ export function AddTransaction({ navigate, ledger }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (requestActive.current || saved) return;
+    if (requestActive.current) return;
     setSaveError('');
     const result = validateTransactionDraft(fields, { accounts, categories, currency });
     setErrors(result.errors);
@@ -84,7 +83,7 @@ export function AddTransaction({ navigate, ledger }) {
     try {
       const payload = identifyTransaction(result.entry, requestIds.current);
       await createTransaction(payload);
-      setSaved(true);
+      onSaved();
     } catch (error) {
       setSaveError(
         ['conflict', 'id_conflict', 'transaction_id_conflict'].includes(error?.code)
@@ -97,106 +96,90 @@ export function AddTransaction({ navigate, ledger }) {
     }
   }
 
-  function addAnother() {
-    requestIds.current.clear();
-    setFields(emptyDraft(timezone));
-    setSaved(false);
-  }
-
   return (
-    <section className="add-txn" aria-labelledby={`${uid}-title`}>
+    <section className="add-txn" aria-labelledby={headingId}>
       <header className="add-txn__header">
-        <h1 id={`${uid}-title`}>Add transaction</h1>
+        <h2 id={headingId}>Add transaction</h2>
         <p>Record an expense, income, or transfer.</p>
       </header>
-      {saved ? (
-        <div className="add-txn__card">
-          <p className="add-txn__success" role="status">Transaction saved.</p>
-          <div className="add-txn__actions">
-            <button type="button" className="add-txn__primary" onClick={() => navigate('/transactions')}>View transactions</button>
-            <button type="button" className="add-txn__secondary" onClick={addAnother}>Add another</button>
-          </div>
-        </div>
-      ) : (
-        <form className="add-txn__card" onSubmit={submit} noValidate aria-busy={saving}>
-          {accounts.length === 0 && (
-            <p className="add-txn__notice">
-              Create an account before adding a transaction.{' '}
-              <button className="add-txn__link" type="button" onClick={() => navigate('/accounts')}>Go to Accounts</button>
-            </p>
-          )}
-          <fieldset className="add-txn__fields" disabled={saving}>
-            <fieldset className="add-txn__kind">
-              <legend>Type</legend>
-              <div className="add-txn__choices">
-                {kinds.map(([value, label]) => (
-                  <label key={value}>
-                    <input name="kind" type="radio" value={value} checked={fields.kind === value} onChange={() => change('kind', value)} />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <div className="add-txn__grid">
-              <div className="add-txn__field">
-                <label htmlFor={`${uid}-amount`}>Amount ({currency})</label>
-                <input
-                  {...control('amount')}
-                  inputMode={amountDigits ? 'decimal' : 'numeric'}
-                  maxLength={32}
-                  placeholder={amountDigits ? `0.${'0'.repeat(amountDigits)}` : '0'}
-                  required
-                />
-                {fieldError('amount')}
-              </div>
-              <div className="add-txn__field">
-                <label htmlFor={`${uid}-occurredOn`}>Date</label>
-                <input {...control('occurredOn')} type="date" required />
-                {fieldError('occurredOn')}
-              </div>
-              <div className="add-txn__field">
-                <label htmlFor={`${uid}-accountId`}>{isTransfer ? 'From account' : 'Account'}</label>
-                <select {...control('accountId')} required>
-                  <option value="">Select an account</option>
-                  {accounts.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                </select>
-                {fieldError('accountId')}
-              </div>
-              {isTransfer ? (
-                <div className="add-txn__field">
-                  <label htmlFor={`${uid}-destinationAccountId`}>To account</label>
-                  <select {...control('destinationAccountId')} required>
-                    <option value="">Select an account</option>
-                    {destinationAccounts.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                  </select>
-                  {fieldError('destinationAccountId')}
-                </div>
-              ) : (
-                <div className="add-txn__field">
-                  <label htmlFor={`${uid}-categoryId`}>Category <span>(optional)</span></label>
-                  <select {...control('categoryId')}>
-                    <option value="">No category</option>
-                    {availableCategories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                  </select>
-                  {fieldError('categoryId')}
-                </div>
-              )}
-              <div className="add-txn__field add-txn__field--wide">
-                <label htmlFor={`${uid}-description`}>Description</label>
-                <input {...control('description')} placeholder="e.g. Groceries" required />
-                {fieldError('description')}
-              </div>
+      <form className="add-txn__card" onSubmit={submit} noValidate aria-busy={saving}>
+        {accounts.length === 0 && (
+          <p className="add-txn__notice">
+            Create an account before adding a transaction.{' '}
+            <button className="add-txn__link" type="button" onClick={onGoToAccounts}>Go to Accounts</button>
+          </p>
+        )}
+        <fieldset className="add-txn__fields" disabled={saving}>
+          <fieldset className="add-txn__kind">
+            <legend>Type</legend>
+            <div className="add-txn__choices">
+              {kinds.map(([value, label]) => (
+                <label key={value}>
+                  <input name="kind" type="radio" value={value} checked={fields.kind === value} onChange={() => change('kind', value)} />
+                  <span>{label}</span>
+                </label>
+              ))}
             </div>
           </fieldset>
-          {saveError && <p className="add-txn__notice add-txn__error" role="alert">{saveError}</p>}
-          <div className="add-txn__actions">
-            <button className="add-txn__primary" type="submit" disabled={saving || accounts.length === 0}>
-              {saving ? 'Saving…' : saveError ? 'Retry save' : 'Save transaction'}
-            </button>
-            <button className="add-txn__secondary" type="button" disabled={saving} onClick={() => navigate('/transactions')}>Cancel</button>
+          <div className="add-txn__grid">
+            <div className="add-txn__field">
+              <label htmlFor={`${uid}-amount`}>Amount ({currency})</label>
+              <input
+                {...control('amount')}
+                inputMode={amountDigits ? 'decimal' : 'numeric'}
+                maxLength={32}
+                placeholder={amountDigits ? `0.${'0'.repeat(amountDigits)}` : '0'}
+                required
+              />
+              {fieldError('amount')}
+            </div>
+            <div className="add-txn__field">
+              <label htmlFor={`${uid}-occurredOn`}>Date</label>
+              <input {...control('occurredOn')} type="date" required />
+              {fieldError('occurredOn')}
+            </div>
+            <div className="add-txn__field">
+              <label htmlFor={`${uid}-accountId`}>{isTransfer ? 'From account' : 'Account'}</label>
+              <select {...control('accountId')} required>
+                <option value="">Select an account</option>
+                {accounts.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </select>
+              {fieldError('accountId')}
+            </div>
+            {isTransfer ? (
+              <div className="add-txn__field">
+                <label htmlFor={`${uid}-destinationAccountId`}>To account</label>
+                <select {...control('destinationAccountId')} required>
+                  <option value="">Select an account</option>
+                  {destinationAccounts.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                </select>
+                {fieldError('destinationAccountId')}
+              </div>
+            ) : (
+              <div className="add-txn__field">
+                <label htmlFor={`${uid}-categoryId`}>Category <span>(optional)</span></label>
+                <select {...control('categoryId')}>
+                  <option value="">No category</option>
+                  {availableCategories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                </select>
+                {fieldError('categoryId')}
+              </div>
+            )}
+            <div className="add-txn__field add-txn__field--wide">
+              <label htmlFor={`${uid}-description`}>Description</label>
+              <input {...control('description')} placeholder="e.g. Groceries" required />
+              {fieldError('description')}
+            </div>
           </div>
-        </form>
-      )}
+        </fieldset>
+        {saveError && <p className="add-txn__notice add-txn__error" role="alert">{saveError}</p>}
+        <div className="add-txn__actions">
+          <button className="add-txn__primary" type="submit" disabled={saving || accounts.length === 0}>
+            {saving ? 'Saving…' : saveError ? 'Retry save' : 'Save transaction'}
+          </button>
+          <button className="add-txn__secondary" type="button" disabled={saving} onClick={onCancel}>Cancel</button>
+        </div>
+      </form>
     </section>
   );
 }

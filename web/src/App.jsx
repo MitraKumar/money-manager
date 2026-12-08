@@ -79,7 +79,7 @@ function PlaceholderScreen({ path }) {
   );
 }
 
-export default function App({ renderScreen }) {
+export default function App({ renderScreen, onAddTransaction }) {
   const [location, setLocation] = useState(getLocation);
   const main = useRef(null);
   const focusAfterNavigation = useRef(false);
@@ -128,9 +128,9 @@ export default function App({ renderScreen }) {
           <span className="mm-shell__brand-icon"><Icon name="mark" /></span>
           Money Manager
         </a>
-        <a className="mm-shell__add" href="/transactions/new" onClick={(event) => follow(event, '/transactions/new')}>
+        <button type="button" className="mm-shell__add" aria-haspopup="dialog" onClick={onAddTransaction}>
           <Icon name="plus" /> Add transaction
-        </a>
+        </button>
       </header>
       <aside className="mm-shell__aside">
         <nav className="mm-shell__nav" aria-label="Main navigation">
