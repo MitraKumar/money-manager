@@ -30,12 +30,6 @@
         "schemaName": "public",
         "x": 1008.4013478949985,
         "y": 1.2775586202776026
-      },
-      {
-        "name": "sessions",
-        "schemaName": "public",
-        "x": 13.906494140625,
-        "y": 342.73457552244895
       }
     ],
     "tableGroupCollapseStates": [],
@@ -137,21 +131,6 @@
         "secondTableName": "categories",
         "secondSchemaName": "public",
         "secondRelation": "1",
-        "checkPoints": []
-      },
-      {
-        "firstFieldNames": [
-          "id"
-        ],
-        "firstTableName": "users",
-        "firstSchemaName": "public",
-        "firstRelation": "1",
-        "secondFieldNames": [
-          "user_id"
-        ],
-        "secondTableName": "sessions",
-        "secondSchemaName": "public",
-        "secondRelation": "*",
         "checkPoints": []
       }
     ],

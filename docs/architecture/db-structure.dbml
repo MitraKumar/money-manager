@@ -1,8 +1,9 @@
 Project money_manager_mvp {
   database_type: 'PostgreSQL'
   Note: '''
-  Proposed MVP schema for Neon Postgres. Covers sign-in identity, browser sessions, accounts, categories,
+  Proposed MVP schema for Neon Postgres. Covers sign-in identity, accounts, categories,
   income, expenses, transfers, and ledger-backed reports and exports.
+  Clerk manages browser sessions. Go resolves users from verified Clerk claims.
   One currency per user in the MVP. Amounts are integer minor units of that currency.
   Go validates the currency and timezone and prevents currency changes once an account
   exists. Tags, subcategories, budgets, receipts, recurrence, persisted drafts,
@@ -30,33 +31,7 @@ Table users {
     (identity_issuer, identity_subject) [unique]
   }
 
-  Note: 'Map the verified sign-in identity to the internal ledger owner. The identity provider manages sign-in credentials.'
-}
-
-Table sessions {
-  token_hash bytea [pk, note: 'SHA-256 digest of a cryptographically random opaque browser token.']
-  user_id uuid [not null, ref: > users.id]
-  created_at timestamptz [not null, default: `now()`]
-  expires_at timestamptz [not null]
-  revoked_at timestamptz
-
-  indexes {
-    user_id
-    expires_at
-  }
-
-  checks {
-    `octet_length(token_hash) = 32`
-    `expires_at > created_at`
-    `revoked_at IS NULL OR revoked_at >= created_at`
-  }
-
-  Note: '''
-  Go sends the raw token in a Secure, HttpOnly, SameSite=Lax cookie and stores only
-  its digest. Requests resolve the user through a session with no revocation and
-  an expiry in the future. Logout revokes the session and clears the cookie.
-  Protect state-changing browser requests against CSRF. MCP authorization is separate.
-  '''
+  Note: 'Map the verified Clerk issuer and subject to the internal ledger owner. Create this row when onboarding supplies the required currency and timezone. Clerk manages credentials and browser sessions.'
 }
 
 Table accounts {

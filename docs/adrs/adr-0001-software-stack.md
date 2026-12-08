@@ -34,4 +34,4 @@ Cloud Run and Neon can both scale down when idle, so the first browser or MCP re
 
 ## Follow-up
 
-Choose the frontend build path based on how much existing UI is reused. Select the browser and MCP authorization implementation, then validate the deployed stack with login, a transaction write, a report, and an MCP read after idle. Scheduling and receipt storage are tracked as feature-level decisions. [Web app and MCP feature tracker](../web-feature-tracker.md)
+Choose the frontend build path based on how much existing UI is reused. Use Clerk for browser authentication as specified in [ADR 0003](adr-0003-clerk-browser-authentication.md). Select the MCP authorization implementation, then validate the deployed stack with login, a transaction write, a report, and an MCP read after idle. Scheduling and receipt storage are tracked as feature-level decisions. [Web app and MCP feature tracker](../web-feature-tracker.md)
