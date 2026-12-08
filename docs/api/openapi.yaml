@@ -15,18 +15,31 @@ paths:
     get:
       operationId: getHealth
       summary: Check application health
+      description: Pings Postgres when DATABASE_URL is configured.
       security: []
       responses:
         '200':
-          description: Server is reachable.
+          description: Server is reachable and any configured database answered the check.
           content:
             application/json:
               schema:
                 type: object
-                required: [status]
+                required: [status, database]
                 properties:
                   status: { const: ok }
-              example: { status: ok }
+                  database: { type: string, enum: [ok, not_configured] }
+              example: { status: ok, database: ok }
+        '503':
+          description: The configured database did not respond successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, database]
+                properties:
+                  status: { const: unavailable }
+                  database: { const: unavailable }
+              example: { status: unavailable, database: unavailable }
   /me:
     get:
       operationId: getCurrentUser

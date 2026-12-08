@@ -11,7 +11,7 @@ import (
 
 func TestFrontendRoutes(t *testing.T) {
 	mux := http.NewServeMux()
-	httpapi.Register(mux)
+	httpapi.Register(mux, nil)
 	if err := Register(mux); err != nil {
 		t.Fatal(err)
 	}
