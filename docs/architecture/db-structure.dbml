@@ -7,7 +7,7 @@ Project money_manager_mvp {
   One currency per user in the MVP. Amounts are integer minor units of that currency.
   Go validates the currency and timezone and prevents currency changes once an account
   exists. Tags, subcategories, budgets, receipts, recurrence, persisted drafts,
-  and MCP authorization storage are deferred. No migrations have been applied.
+  and MCP authorization storage are deferred. See migrations/ for the initial schema.
   '''
 }
 
@@ -46,6 +46,10 @@ Table accounts {
 
   indexes {
     (user_id, id) [unique]
+  }
+
+  checks {
+    `opening_balance_minor BETWEEN -9007199254740991 AND 9007199254740991`
   }
 
   Note: '''
@@ -95,7 +99,7 @@ Table transactions {
   }
 
   checks {
-    `amount_minor > 0`
+    `amount_minor BETWEEN 1 AND 9007199254740991`
     `revision > 0`
     `(kind = 'transfer' AND destination_account_id IS NOT NULL AND destination_account_id <> account_id AND category_id IS NULL) OR (kind IN ('income', 'expense') AND destination_account_id IS NULL)`
   }
