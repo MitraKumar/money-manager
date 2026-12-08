@@ -3,6 +3,7 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+ARG VITE_CLERK_PUBLISHABLE_KEY
 RUN npm run build
 
 FROM golang:1.26-bookworm AS backend

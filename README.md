@@ -16,6 +16,12 @@ For React hot reload, keep Go running on port 8080 and run `make dev` in another
 
 Run `make check` to build React and run Go's package and vet checks.
 
+## Clerk development setup
+
+Set `VITE_CLERK_PUBLISHABLE_KEY` to your Clerk development instance's publishable key in `web/.env.local` and restart Vite or rebuild the frontend. For a container build, pass the publishable key using `docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY` after exporting it in your shell. The key enables Clerk signup, sign-in, sign-out, and client-side route gating. Keep the Clerk secret key in the Go service's runtime configuration when server-side authentication is implemented.
+
+A signed-in browser calls `GET /v1/me` and submits setup to `PUT /v1/onboarding`. These endpoints are specified in the OpenAPI contract and tracked in [issue #17](https://github.com/MitraKumar/money-manager/issues/17). Builds without the publishable key serve the sample ledger for fixture reviews. [Browser authentication ADR](docs/adrs/adr-0003-clerk-browser-authentication.md)
+
 ## Deploy
 
 ```sh

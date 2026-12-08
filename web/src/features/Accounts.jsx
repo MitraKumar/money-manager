@@ -133,8 +133,8 @@ function AccountDetail({ account, ledger, navigate }) {
   );
 }
 
-export function Accounts({ path, navigate, ledger }) {
-  const [showForm, setShowForm] = useState(false);
+export function Accounts({ path, search, navigate, ledger }) {
+  const [showForm, setShowForm] = useState(() => new URLSearchParams(search).get('setup') === '1');
   const [status, setStatus] = useState('');
   if (path.startsWith('/accounts/')) {
     const id = path.slice('/accounts/'.length);
@@ -288,7 +288,7 @@ function CategoryManager({ ledger }) {
   );
 }
 
-export function Settings({ ledger }) {
+export function Settings({ ledger, signOut }) {
   const { profile } = ledger;
   return (
     <div className="mm-account-page">
@@ -313,8 +313,12 @@ export function Settings({ ledger }) {
       <CategoryManager ledger={ledger} />
       <section className="mm-account-panel" aria-labelledby="mm-session-heading">
         <h2 id="mm-session-heading">Session</h2>
-        <p className="mm-account-muted" id="mm-session-description">Sign-in isn’t connected in this preview. There’s no active session to sign out of.</p>
-        <button className="mm-account-secondary" disabled aria-describedby="mm-session-description">Sign out</button>
+        {signOut ?? (
+          <>
+            <p className="mm-account-muted" id="mm-session-description">Sign-in is disabled in the sample ledger.</p>
+            <button className="mm-account-secondary" disabled aria-describedby="mm-session-description">Sign out</button>
+          </>
+        )}
       </section>
     </div>
   );

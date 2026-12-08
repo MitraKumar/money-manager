@@ -39,6 +39,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/CurrentUser'
         '401': { $ref: '#/components/responses/Unauthenticated' }
+  /onboarding:
+    put:
+      operationId: completeOnboarding
+      summary: Save first-run ledger preferences
+      description: Create the profile for the verified Clerk identity. A retry with the same preferences returns the existing profile.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currency, timezone]
+              properties:
+                currency: { $ref: '#/components/schemas/Currency' }
+                timezone: { type: string, description: IANA accounting time zone }
+            example: { currency: INR, timezone: Asia/Kolkata }
+      responses:
+        '200':
+          description: The signed-in user's completed ledger profile.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/CurrentUser'
+                  - properties:
+                      onboardingComplete: { const: true }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409':
+          description: Onboarding already completed with different preferences.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /accounts:
     post:
       operationId: createAccount
