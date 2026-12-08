@@ -14,6 +14,19 @@ Open [Swagger UI](http://127.0.0.1:8081/) to browse the endpoints and examples. 
 
 Stop it with `docker compose down`.
 
+## Validate the contract
+
+From the repository root, run:
+
+```sh
+npm --prefix web ci
+npm --prefix web run check:openapi
+```
+
+The check validates the OpenAPI 3.1 structure, the `/v1` server prefix, and the documented inline request and response examples against their schemas. The contract must be self-contained: use references within `openapi.yaml` rather than separate files or remote URLs. After installing the locked Node dependencies, the check runs offline and does not call the API.
+
+Pull requests run the same validation through `make check` as part of the web test suite.
+
 ## Ledger verification scenario
 
 Use dates in December 2026 and amounts in paise. Send a verified user identity through the HTTP authentication boundary. Use a second identity for isolation checks.
