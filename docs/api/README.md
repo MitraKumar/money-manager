@@ -2,6 +2,18 @@
 
 The [OpenAPI contract](openapi.yaml) uses the root prefix `/v1`. The scaffold serves `GET /v1/health`. The other operations are the first planned ledger API slice. Seed a test user with INR and the Asia/Kolkata timezone for the ledger integration test. This avoids coupling the ledger test to the Clerk signup UI.
 
+## Review in Swagger UI
+
+From the repository root, start the local documentation server with Docker Compose:
+
+```sh
+docker compose up -d swagger-ui
+```
+
+Open [Swagger UI](http://127.0.0.1:8081/) to browse the endpoints and examples. The [raw specification](http://127.0.0.1:8081/openapi.yaml) is served from the checked-in file. Save changes to the YAML and refresh the page. This service is for contract review and has "Try it out" disabled.
+
+Stop it with `docker compose down`.
+
 ## Ledger verification scenario
 
 Use dates in December 2026 and amounts in paise. Send a verified user identity through the HTTP authentication boundary. Use a second identity for isolation checks.
