@@ -1,38 +1,46 @@
-# Money Manager UI direction · v1
+# Money Manager UI direction · v2
 
-**Proposed for review.** Original screen mockups for the Money Manager web app. All figures, activity, and profile details are synthetic. These are static references, not implemented screens, and they do not change the application or its API.
+**Design review only.** Twelve original desktop and mobile mockups cover the six core areas. All ledger entries, budgets, and profile details are synthetic. Nothing in this gallery implements a feature or changes the application or API.
 
-![Desktop overview with monthly spending, account balances, ranked spending, and recent activity](01-overview-desktop.svg)
+![Desktop Overview with monthly spending, a budget progress bar, cash-flow trend, account balances, categories and recent activity](01-overview-desktop.svg)
 
 ## Screen gallery
 
-| Screen | Desktop | Mobile | What to review |
+| Screen | Desktop | Mobile | What changed |
 | --- | --- | --- | --- |
-| Overview | [Desktop overview](01-overview-desktop.svg) | [Mobile overview](02-overview-mobile.svg) | Lead with spending for the selected month. Keep income and net cash flow nearby, but separate them from current account balances. |
-| Transactions | [Desktop ledger](03-transactions-desktop.svg) | Design follow-up | Keep a scannable desktop table with search and filters. Use date-grouped rows on phones. List first; Calendar is a separate view, not a dashboard widget. |
-| Add Transaction | [Centered draft modal](04-add-transaction-desktop.svg) | [Manual entry sheet](05-add-transaction-mobile.svg) | Amount first; keep Expense / Income / Transfer visible. Both versions are modal overlays, not separate pages. |
-| Accounts | [Desktop accounts](06-accounts-desktop.svg) | Design follow-up | Show current per-account balances; selecting an account opens its activity. Internal transfers change the individual balances, not the combined total for the sample accounts. |
-| Settings | [Desktop settings](07-settings-desktop.svg) | Design follow-up | Keep region, categories, and session controls distinct. INR and Asia/Kolkata are sample preferences, not new defaults. |
+| Overview | [Desktop](01-overview-desktop.svg) | [Mobile](02-overview-mobile.svg) | Spending stays first. A budget progress card and desktop trend add context; current balances stay separate from period totals. |
+| Transactions | [Desktop](03-transactions-desktop.svg) | [Mobile](08-transactions-mobile.svg) | Search, type tabs, and filtered totals above a table on desktop or date-grouped rows on mobile. |
+| Reports | [Desktop](09-reports-desktop.svg) | [Mobile](10-reports-mobile.svg) | Expense / Income switch, exact values on the selected chart point, and a path from each category back to the ledger. |
+| Accounts | [Desktop](06-accounts-desktop.svg) | [Mobile](11-accounts-mobile.svg) | Combined current balance, accounts grouped by type, and activity for the selected account. |
+| Settings | [Desktop](07-settings-desktop.svg) | [Mobile](12-settings-mobile.svg) | Display and region, categories, and session controls in separate sections. On mobile, the header gear opens Settings. |
+| Add Transaction | [Desktop draft modal](04-add-transaction-desktop.svg) | [Mobile entry sheet](05-add-transaction-mobile.svg) | Amount-first entry and a dedicated action footer. Both remain modal overlays on the current screen. |
 
 ## Inspiration
 
-- [Paytin mobile concept, shared as “Your Smart Money Manager”](https://in.pinterest.com/pin/997547386216184922/#imgViewer): borrow the ink-and-lime contrast, bold amount typography, and simple bottom navigation. Skip bank shortcuts such as sending money or paying bills.
-- [Agibankz reference pin](https://in.pinterest.com/pin/834151162281618403/#imgViewer) and [Delibix’s original Dribbble shot](https://dribbble.com/shots/27232421-Agibankz-Web-Banking-Dashboard-Design): borrow the clear two-row desktop hierarchy, rounded cards, and restrained accent color. Replace rewards and promotional widgets with useful ledger information.
-- [Realbyte Money Manager history](https://help.realbyteapps.com/hc/en-us/articles/360046150874-Home-tab) and [Monarch Reports](https://help.monarch.com/hc/en-us/articles/21846787088916-Using-Reports): use a dedicated Calendar view and let a spending category open its matching transaction list.
+| Reference | What we borrowed | What stays out |
+| --- | --- | --- |
+| [Shakuro’s personal finance dashboard](https://dribbble.com/shots/26871197-Dashboard-Design-for-Personal-Finance-Management) | Modular overview, a monthly spending-limit bar, and a cash-flow trend below the headline. | Investments, recommendations, and card or payment widgets. |
+| [Growin’s Transactions page](https://dribbble.com/shots/27454716-Growin-Finance-Management-Dashboard-Transactions) | Totals above the ledger, transaction-type tabs, and a compact filter row. | Pending counts or payment states that don’t apply to this manual ledger. |
+| [Nixtio’s mobile banking concept](https://dribbble.com/shots/27874976-Finance-Management-Banking-Mobile-App) | A dedicated mobile report, an Income / Expenses switch, and an exact chart value on selection. | Orange gradients, bank cards, and deposit or withdrawal commands. |
+| [Paytin mobile reference](https://in.pinterest.com/pin/997547386216184922/#imgViewer) | Charcoal and lime contrast, prominent amounts, and a small bottom navigation bar. | Banking shortcuts. |
+| [Agibankz pin](https://in.pinterest.com/pin/834151162281618403/#imgViewer) and [original Delibix shot](https://dribbble.com/shots/27232421-Agibankz-Web-Banking-Dashboard-Design) | Rounded panels, a clear desktop hierarchy, and a restrained accent. | Rewards and promotional tiles. |
+| [Realbyte history](https://help.realbyteapps.com/hc/en-us/articles/360046150874-Home-tab) and [Monarch Reports](https://help.monarch.com/hc/en-us/articles/21846787088916-Using-Reports) | A separate Calendar view and reporting that leads back to specific transactions. | Extra navigation and chart variants in the first release. |
 
 Reference images are linked rather than copied into the repository.
 
-## Intended behavior, not visible in the images
+## Interaction notes
 
-- **Transactions:** Selecting a category on Overview opens Transactions with the category and period applied. Preserve filters when returning from details or closing the Add Transaction modal.
-- **Cash flow vs. balances:** Transfers and opening balances are excluded from cash flow in this example. A period filter changes the spending figures, not the card explicitly labeled as the **current** account balance.
-- **Entry and drafts:** “Add transaction” opens over the current page and returns focus to its launcher after dismissal. Use a centered dialog on desktop and a modal bottom sheet on mobile. Save remains reachable when the on-screen keyboard opens. Cancel or Escape leaves the original page and filters unchanged. A Transfer replaces Category with the destination account. An imported ChatGPT draft is editable and does not write to the ledger until explicitly confirmed.
-- **Accessibility:** Use visible focus, semantic controls, text labels and amount signs alongside color, and readable values for all chart categories. The design images document intent; they do not validate keyboard or assistive-technology behavior.
+- **Overview:** The month changes the spending and cash-flow figures, not the separate current account balance. The budget row is shown only when a budget is configured. The chart compares recorded income vs. expenses, excluding internal transfers and opening balances.
+- **Transactions:** Totals cover all matching entries, not just the visible page. A category drill-down passes its period and category to the ledger. Preserve list filters when closing entry/details or returning from them.
+- **Reports:** Change the series with the Expense / Income control. Show exact values on pointer, touch, and keyboard focus, and provide text equivalents. Keep accessible category links and preserve selected report filters on the ledger link.
+- **Accounts:** Use an explicit total across included accounts. Internal transfers between included accounts change each balance, not that combined total. Account selection opens or narrows its activity.
+- **Entry:** Use a centered dialog on desktop and a bottom sheet on mobile. Restore focus to the launcher after dismissal. Keep Save reachable when the mobile keyboard is open. Transfer replaces Category with a destination account. ChatGPT drafts are editable and do not write until the user explicitly saves.
+- **Accessibility:** Preserve labels and amount signs alongside color, visible focus, semantic controls, and readable chart values. Static mockups describe intent and do not validate interaction or assistive-technology behavior.
 
-## Review decisions
+## Decisions for review
 
-1. Does **Monthly spending** deserve the primary card, or should **Current balance** lead?
-2. Is the warm off-white / charcoal / lime palette right, or should it stay closer to the current forest-green palette?
-3. Do the centered desktop modal and mobile bottom sheet feel right for both quick entry and ChatGPT drafts?
+1. Keep monthly spending as the headline, with account balances separate?
+2. Keep the budget and cash-flow modules visible as they become available, with the budget omitted when unset?
+3. Keep Reports distinct from Overview, and Settings in the mobile header?
 
-After approval, the smallest implementation slice is the Overview on desktop and mobile using existing sample data. Treat the Calendar, search, and proposed settings as visual directions, not added scope for the first implementation pass.
+The first implementation slice can restyle the existing Overview using fixture data. Budgeting, filtered totals, Reports, and new navigation require their own implementation work. A design approval does not mark those features complete.

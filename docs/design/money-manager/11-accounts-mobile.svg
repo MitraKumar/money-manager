@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="874" viewBox="0 0 390 874" role="img" aria-labelledby="title desc">
+<title id="title">Money Manager · Accounts on mobile</title>
+<desc id="desc">Current account totals, grouped accounts, and recent activity in one column.</desc>
+<g font-family="Inter, DejaVu Sans, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<rect x="0" y="0" width="390" height="874" rx="0" fill="#F5F5ED" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="390" height="65" rx="0" fill="#FBFBF6" stroke="none" stroke-width="1"/>
+<line x1="0" y1="65" x2="390" y2="65" stroke="#E0E4D8" stroke-width="1"/>
+<rect x="16" y="16" width="33" height="33" rx="10" fill="#192A1E" stroke="none" stroke-width="1"/>
+<g transform="translate(23 23) scale(0.7916666666666666)">
+<path d="M4 18V7l5 6 4-8 7 7v6M4 18h16" fill="none" stroke="#D6EF79" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="58" y="37" font-size="15" font-weight="740" fill="#19251B" text-anchor="start" letter-spacing="0">Money Manager</text>
+<circle cx="353" cy="32" r="19" fill="#E7EFDB" stroke="none"/>
+<g transform="translate(344 23) scale(0.75)">
+<path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM10 3h4l1 3 3 1 3 2-1 3 1 3-3 2-3 1-1 3h-4l-1-3-3-1-3-2 1-3-1-3 3-2 3-1z" fill="none" stroke="#2B6239" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="16" y="106" font-size="29" font-weight="750" fill="#19251B" text-anchor="start" letter-spacing="-0.6">Accounts</text>
+<rect x="241" y="81" width="133" height="36" rx="18" fill="#D6EF79" stroke="#D6EF79" stroke-width="1"/>
+<g transform="translate(253 91) scale(0.6666666666666666)">
+<path d="M12 5v14M5 12h14" fill="none" stroke="#19251B" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="275" y="103.5" font-size="11.5" font-weight="670" fill="#19251B" text-anchor="start" letter-spacing="0">Add account</text>
+<rect x="16" y="126" width="358" height="128" rx="22" fill="#192A1E" stroke="none" stroke-width="1"/>
+<defs>
+<clipPath id="accts">
+<rect x="16" y="126" width="358" height="128" rx="22"/>
+</clipPath>
+</defs>
+<g clip-path="url(#accts)" fill="none" stroke="#55715A" stroke-width="1" opacity=".55">
+<ellipse cx="368" cy="139" rx="45" ry="31" transform="rotate(-34 368 139)"/>
+<ellipse cx="368" cy="139" rx="64" ry="44" transform="rotate(-34 368 139)"/>
+<ellipse cx="368" cy="139" rx="83" ry="57" transform="rotate(-34 368 139)"/>
+<ellipse cx="368" cy="139" rx="102" ry="70" transform="rotate(-34 368 139)"/>
+<ellipse cx="368" cy="139" rx="121" ry="83" transform="rotate(-34 368 139)"/>
+<ellipse cx="368" cy="139" rx="140" ry="96" transform="rotate(-34 368 139)"/>
+<ellipse cx="368" cy="139" rx="159" ry="109" transform="rotate(-34 368 139)"/>
+</g>
+<text x="32" y="157" font-size="10.5" font-weight="720" fill="#D8F084" text-anchor="start" letter-spacing="1.23">TOTAL ACROSS INCLUDED ACCOUNTS</text>
+<text x="31" y="204" font-size="36" font-weight="750" fill="#FFFFFF" text-anchor="start" letter-spacing="-1.15">₹1,24,800</text>
+<text x="32" y="237" font-size="11" font-weight="540" fill="#C4D1C4" text-anchor="start" letter-spacing="0">Current balances · 3 accounts in INR</text>
+<rect x="16" y="268" width="358" height="271" rx="18" fill="#FFFFFF" stroke="#E0E4D8" stroke-width="1"/>
+<text x="31" y="297" font-size="16" font-weight="730" fill="#19251B" text-anchor="start" letter-spacing="0">Your accounts</text>
+<text x="31" y="324" font-size="10.5" font-weight="720" fill="#515D50" text-anchor="start" letter-spacing="1.23">BANK &amp; SAVINGS</text>
+<rect x="27" y="337" width="336" height="40" rx="9" fill="#EFF4E6" stroke="#E8EBE1" stroke-width="1"/>
+<rect x="33" y="342" width="30" height="30" rx="10" fill="#E7EFD9" stroke="none" stroke-width="1"/>
+<g transform="translate(39.5 348.5) scale(0.7083333333333334)">
+<path d="M3 8l9-5 9 5M4 10h16M6 11v7m6-7v7m6-7v7M3 20h18" fill="none" stroke="#46564B" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="73" y="362" font-size="12.5" font-weight="690" fill="#19251B" text-anchor="start" letter-spacing="0">HDFC Bank</text>
+<text x="332" y="362" font-size="13" font-weight="720" fill="#19251B" text-anchor="end" letter-spacing="0">₹74,500</text>
+<g transform="translate(339 350) scale(0.5833333333333334)">
+<path d="M9 5l7 7-7 7" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<rect x="27" y="385" width="336" height="40" rx="9" fill="#FAFBF8" stroke="#E8EBE1" stroke-width="1"/>
+<rect x="33" y="390" width="30" height="30" rx="10" fill="#E8EFE8" stroke="none" stroke-width="1"/>
+<g transform="translate(39.5 396.5) scale(0.7083333333333334)">
+<path d="M4 5h15v4m-15-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16v-5m-6-6h8v6h-8a3 3 0 0 1 0-6zm2 3h.1" fill="none" stroke="#46564B" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="73" y="410" font-size="12.5" font-weight="690" fill="#19251B" text-anchor="start" letter-spacing="0">SBI Savings</text>
+<text x="332" y="410" font-size="13" font-weight="720" fill="#19251B" text-anchor="end" letter-spacing="0">₹48,300</text>
+<g transform="translate(339 398) scale(0.5833333333333334)">
+<path d="M9 5l7 7-7 7" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="31" y="455" font-size="10.5" font-weight="720" fill="#515D50" text-anchor="start" letter-spacing="1.23">CASH</text>
+<rect x="27" y="469" width="336" height="40" rx="9" fill="#FAFBF8" stroke="#E8EBE1" stroke-width="1"/>
+<rect x="33" y="474" width="30" height="30" rx="10" fill="#F3ECDD" stroke="none" stroke-width="1"/>
+<g transform="translate(39.5 480.5) scale(0.7083333333333334)">
+<path d="M4 5h15v4m-15-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16v-5m-6-6h8v6h-8a3 3 0 0 1 0-6zm2 3h.1" fill="none" stroke="#46564B" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="73" y="494" font-size="12.5" font-weight="690" fill="#19251B" text-anchor="start" letter-spacing="0">Cash</text>
+<text x="332" y="494" font-size="13" font-weight="720" fill="#19251B" text-anchor="end" letter-spacing="0">₹2,000</text>
+<g transform="translate(339 482) scale(0.5833333333333334)">
+<path d="M9 5l7 7-7 7" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<rect x="16" y="552" width="358" height="181" rx="18" fill="#FFFFFF" stroke="#E0E4D8" stroke-width="1"/>
+<text x="31" y="580" font-size="16" font-weight="730" fill="#19251B" text-anchor="start" letter-spacing="0">HDFC Bank activity</text>
+<text x="357" y="580" font-size="11" font-weight="730" fill="#2B6239" text-anchor="end" letter-spacing="0">View all</text>
+<rect x="31" y="596" width="29" height="29" rx="9.666666666666666" fill="#F0F3EB" stroke="none" stroke-width="1"/>
+<g transform="translate(37 602) scale(0.7083333333333334)">
+<path d="M4 8h16l-1 13H5zM8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#46564B" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="70" y="609" font-size="12" font-weight="720" fill="#19251B" text-anchor="start" letter-spacing="0">Groceries</text>
+<text x="70" y="624" font-size="10.5" font-weight="530" fill="#515D50" text-anchor="start" letter-spacing="0">Food &amp; groceries</text>
+<text x="358" y="615" font-size="12.5" font-weight="730" fill="#19251B" text-anchor="end" letter-spacing="0">−₹1,240</text>
+<rect x="31" y="636" width="29" height="29" rx="9.666666666666666" fill="#E5F1D9" stroke="none" stroke-width="1"/>
+<g transform="translate(37 642) scale(0.7083333333333334)">
+<path d="M19 5 5 19m0-11v11h11" fill="none" stroke="#2B6239" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="70" y="649" font-size="12" font-weight="720" fill="#19251B" text-anchor="start" letter-spacing="0">Salary</text>
+<text x="70" y="664" font-size="10.5" font-weight="530" fill="#515D50" text-anchor="start" letter-spacing="0">Salary</text>
+<text x="358" y="655" font-size="12.5" font-weight="730" fill="#2B6239" text-anchor="end" letter-spacing="0">+₹64,000</text>
+<rect x="31" y="676" width="29" height="29" rx="9.666666666666666" fill="#E8ECEE" stroke="none" stroke-width="1"/>
+<g transform="translate(37 682) scale(0.7083333333333334)">
+<path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4" fill="none" stroke="#415257" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="70" y="689" font-size="12" font-weight="720" fill="#19251B" text-anchor="start" letter-spacing="0">To savings</text>
+<text x="70" y="704" font-size="10.5" font-weight="530" fill="#515D50" text-anchor="start" letter-spacing="0">Transfer</text>
+<text x="358" y="695" font-size="12.5" font-weight="730" fill="#19251B" text-anchor="end" letter-spacing="0">₹5,000</text>
+<text x="16" y="771" font-size="10.5" font-weight="560" fill="#515D50" text-anchor="start" letter-spacing="0">Transfers between included accounts don’t change the total.</text>
+<rect x="0" y="806" width="390" height="68" rx="0" fill="#FBFBF6" stroke="none" stroke-width="1"/>
+<line x1="0" y1="806" x2="390" y2="806" stroke="#E0E4D8" stroke-width="1"/>
+<g transform="translate(40 819) scale(0.75)">
+<path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="49" y="855" font-size="10.5" font-weight="570" fill="#515D50" text-anchor="middle" letter-spacing="0">Overview</text>
+<g transform="translate(137.3 819) scale(0.75)">
+<path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="146.3" y="855" font-size="10.5" font-weight="570" fill="#515D50" text-anchor="middle" letter-spacing="0">Activity</text>
+<g transform="translate(234.6 819) scale(0.75)">
+<path d="M3 20h18M7 16v-5m5 5V5m5 11V8" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="243.6" y="855" font-size="10.5" font-weight="570" fill="#515D50" text-anchor="middle" letter-spacing="0">Reports</text>
+<rect x="315.9" y="814" width="50" height="28" rx="14" fill="#E7EFDB" stroke="none" stroke-width="1"/>
+<g transform="translate(331.9 819) scale(0.75)">
+<path d="M3 8l9-5 9 5M4 10h16M6 11v7m6-7v7m6-7v7M3 20h18" fill="none" stroke="#2B6239" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="340.9" y="855" font-size="10.5" font-weight="740" fill="#2B6239" text-anchor="middle" letter-spacing="0">Accounts</text>
+</g>
+</svg>
