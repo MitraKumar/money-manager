@@ -17,10 +17,36 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Detect docs-only changes
+        id: scope
+        shell: bash
+        run: |
+          # Compare the tested merge commit with its base parent.
+          # Disable rename detection so moves across docs/ count on both sides.
+          docs_only=false
+          paths="$RUNNER_TEMP/preview-changed-paths"
+          if git rev-parse --verify --quiet 'HEAD^2' > /dev/null &&
+             git diff --no-renames --name-only -z 'HEAD^1' HEAD > "$paths"; then
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                docs/*) docs_only=true ;;
+                *) docs_only=false; break ;;
+              esac
+            done < "$paths"
+          else
+            echo "::warning::Could not verify the PR merge diff; leaving the preview enabled."
+          fi
+          printf 'docs_only=%s\n' "$docs_only" >> "$GITHUB_OUTPUT"
+          if [[ "$docs_only" == true ]]; then
+            echo "Cloud Run preview skipped: all PR changes are under docs/." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
@@ -36,7 +62,8 @@ jobs:
     if: >-
       ${{ always() && !cancelled() &&
           github.event.pull_request.head.repo.full_name == github.repository &&
-          (github.event.action == 'closed' || needs.check.result == 'success') }}
+          (github.event.action == 'closed' ||
+           (needs.check.result == 'success' && needs.check.outputs.docs_only != 'true')) }}
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 25
