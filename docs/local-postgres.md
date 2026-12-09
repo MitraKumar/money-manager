@@ -36,3 +36,25 @@ docker compose run --rm -T migrate up
 ```
 
 To stop and keep your local data, run `docker compose stop postgres`. To fully reset the local database, run `docker compose rm -sf postgres` and remove the Compose project's `postgres-data` volume; get its full name using `docker volume ls`. This destroys local PostgreSQL data and is not needed for ordinary development.
+
+## Verify ledger persistence
+
+The Go integration test uses the migrated schema and synthetic owners. Use a
+separate disposable Compose project (and host port) so it cannot reuse your
+development volume:
+
+```sh
+(
+  export MONEY_MANAGER_POSTGRES_PORT=5434
+  docker compose -p money-manager-test up -d --wait postgres
+  docker compose -p money-manager-test run --rm -T migrate up
+
+  MONEY_MANAGER_TEST_DATABASE_URL='postgres://money_manager:money_manager_local@127.0.0.1:5434/money_manager?sslmode=disable' \
+    go test -count=1 ./internal/postgres
+)
+```
+
+Finish with `docker compose -p money-manager-test down -v` to delete only
+that disposable project's database. The test refuses non-loopback addresses
+or credentials other than the local Compose fixture. It skips when the test
+URL is not supplied. It tests the persistence layer, not deployed HTTP routes.
