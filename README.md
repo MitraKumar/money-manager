@@ -10,9 +10,9 @@ Use Node 24, Go 1.26 or newer, and Make. From the repository root:
 make run
 ```
 
-Open `http://localhost:8080`. The page displays the status of the same-origin `/v1/health` endpoint.
+Open `http://localhost:8080`. The page displays the status of the same-origin `/api/v1/health` endpoint.
 
-For React hot reload, keep Go running on port 8080 and run `make dev` in another terminal. Open the Vite URL printed in that terminal. Vite proxies `/v1` requests to Go.
+For React hot reload, keep Go running on port 8080 and run `make dev` in another terminal. Open the Vite URL printed in that terminal. Vite proxies `/api/v1` requests to Go.
 
 Run `make check` to build React and run Go's package and vet checks.
 
@@ -20,7 +20,13 @@ Run `make check` to build React and run Go's package and vet checks.
 
 Set `VITE_CLERK_PUBLISHABLE_KEY` to your Clerk development instance's publishable key in `web/.env.local` and restart Vite or rebuild the frontend. For a container build, pass the publishable key using `docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY` after exporting it in your shell. The key enables Clerk signup, sign-in, sign-out, and client-side route gating. Keep the Clerk secret key in the Go service's runtime configuration when server-side authentication is implemented.
 
-A signed-in browser calls `GET /v1/me` and submits setup to `PUT /v1/onboarding`. These endpoints are specified in the OpenAPI contract and tracked in [issue #17](https://github.com/MitraKumar/money-manager/issues/17). Builds without the publishable key serve the sample ledger for fixture reviews. [Browser authentication ADR](docs/adrs/adr-0003-clerk-browser-authentication.md)
+A signed-in browser calls `GET /api/v1/me` and submits setup to `PUT /api/v1/onboarding`. These endpoints are specified in the OpenAPI contract and tracked in [issue #17](https://github.com/MitraKumar/money-manager/issues/17). Builds without the publishable key serve the sample ledger for fixture reviews. [Browser authentication ADR](docs/adrs/adr-0003-clerk-browser-authentication.md)
+
+## Local Postgres
+
+Run `docker compose up -d --wait postgres`, then `docker compose run --rm -T migrate up` to apply the Goose migrations.
+See the [local Postgres guide](docs/local-postgres.md) for the development connection,
+migration status, and reset commands. No Neon credentials are needed.
 
 ## Deploy
 
@@ -33,3 +39,8 @@ The default Cloud Run service name is `money-manager`. Set `SERVICE` to override
 ## Current scope
 
 The scaffold includes the Vite frontend, Go server, health endpoint, and single-container build. Clerk, Neon persistence, ledger workflows, and MCP are tracked in the [feature tracker](docs/web-feature-tracker.md). See the [API review guide](docs/api/README.md) and the [application structure guide](docs/architecture/application-structure.md) for package boundaries.
+
+## Sample MCP transport
+
+See the [sample MCP guide](docs/mcp-sample.md) for the opt-in Streamable HTTP
+fixture and connection check. It cannot read or write any ledger.

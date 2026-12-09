@@ -50,9 +50,9 @@ For example, both a browser transfer request and an approved MCP transfer use th
 
 ## Frontend build and serving
 
-During development, run Vite with hot reload and proxy `/v1` to the Go server. For deployment, the Docker build compiles React first, places the output in `internal/webassets/dist/`, then compiles `cmd/server`. The embed directive lives in `internal/webassets/embed.go` because Go resolves embed paths relative to that package. Commit the frontend source and lockfile and generate the static output during the build.
+During development, run Vite with hot reload and proxy `/api/v1` to the Go server. For deployment, the Docker build compiles React first, places the output in `internal/webassets/dist/`, then compiles `cmd/server`. The embed directive lives in `internal/webassets/embed.go` because Go resolves embed paths relative to that package. Commit the frontend source and lockfile and generate the static output during the build.
 
-Serve browser pages, `/v1/*`, and `/mcp` from the same Go service. Register API and MCP routes before the React navigation fallback. Cache fingerprinted assets and revalidate the HTML entry point so browsers pick up new releases.
+Serve browser pages, `/api/v1/*`, and `/mcp` from the same Go service. Register API and MCP routes before the React navigation fallback. Cache fingerprinted assets and revalidate the HTML entry point so browsers pick up new releases.
 
 ## Related documents
 

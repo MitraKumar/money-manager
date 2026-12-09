@@ -3,7 +3,7 @@ import { ClerkProvider, SignIn, SignOutButton, SignUp, useAuth } from '@clerk/re
 import { Button } from '@astryxdesign/core/Button';
 import AuthFrame from './AuthFrame.jsx';
 import Onboarding from './Onboarding.jsx';
-import { requestProfile } from './onboarding-api.js';
+import { LedgerProfileUnavailableError, requestProfile } from './onboarding-api.js';
 
 const signInPath = '/sign-in';
 const signUpPath = '/sign-up';
@@ -26,14 +26,14 @@ function Redirect({ to }) {
 
 function SignedIn({ path, getToken, children }) {
   const [profile, setProfile] = useState(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     requestProfile(getToken, { signal: controller.signal }).then(
       (result) => { if (!controller.signal.aborted) setProfile(result); },
-      (failure) => { if (!controller.signal.aborted) setError(failure.message); },
+      (failure) => { if (!controller.signal.aborted) setError(failure); },
     );
     return () => controller.abort();
   }, [getToken, attempt]);
@@ -41,8 +41,10 @@ function SignedIn({ path, getToken, children }) {
   if (error) {
     return (
       <AuthFrame>
-        <p role="alert">{error}</p>
-        <Button label="Retry" onClick={() => { setError(''); setAttempt((value) => value + 1); }} />
+        <p role="alert">{error.message}</p>
+        {!(error instanceof LedgerProfileUnavailableError) && (
+          <Button label="Retry" onClick={() => { setError(null); setAttempt((value) => value + 1); }} />
+        )}
         <SignOut />
       </AuthFrame>
     );
