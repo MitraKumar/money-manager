@@ -97,6 +97,8 @@ Create a GitHub environment named `production` and add these environment variabl
 | `GCP_RELEASE_REPOSITORY` | Docker repository name in Artifact Registry |
 | `GCP_RELEASE_WORKLOAD_IDENTITY_PROVIDER` | Full resource name of the production federation provider |
 | `GCP_RELEASE_DEPLOYER` | Production deployment service account email |
-| `VITE_CLERK_PUBLISHABLE_KEY` | Required live Clerk publishable key for the frontend build |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Required Clerk publishable key for the instance configured on the Cloud Run service |
+
+Use a `pk_live_` key for production workloads. A `pk_test_` key allows validation with a Clerk development instance and synthetic data. Set the Cloud Run Clerk issuer and verification key to match the frontend instance. [Clerk environments](https://clerk.com/docs/guides/development/managing-environments)
 
 Keep application secrets in Cloud Run and Secret Manager. After publishing the first release, check **Actions → Deploy release to Cloud Run**, then follow [Verify the release](#verify-the-release). To roll back, move traffic to the previous revision using the command above. The workflow records the latest deployment attempt on the service as `github-release-run`. Reruns of older releases stop once a newer run has deployed a revision. Use the manual traffic rollback procedure to restore an earlier revision.

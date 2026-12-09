@@ -76,8 +76,8 @@ jobs:
               exit 1
             fi
           done
-          if [[ ! "$VITE_CLERK_PUBLISHABLE_KEY" =~ ^pk_live_[A-Za-z0-9_+/=-]+$ ]]; then
-            echo "::error::Set VITE_CLERK_PUBLISHABLE_KEY to the live Clerk publishable key for production."
+          if [[ ! "$VITE_CLERK_PUBLISHABLE_KEY" =~ ^pk_(live|test)_[A-Za-z0-9_+/=-]+$ ]]; then
+            echo "::error::Set VITE_CLERK_PUBLISHABLE_KEY to the Clerk publishable key for the configured instance."
             exit 1
           fi
 
