@@ -38,18 +38,28 @@ jobs:
             exit 1
           fi
 
-          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
-          if ! jq -e --arg repo "$GITHUB_REPOSITORY" '
-            .state == "open" and .base.ref == "main" and .head.repo.full_name == $repo
-          ' <<< "$pr" > /dev/null; then
-            echo "::error::Select an open PR targeting main from this repository."
-            exit 1
-          fi
+          for attempt in {1..6}; do
+            pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+            if ! jq -e --arg repo "$GITHUB_REPOSITORY" '
+              .state == "open" and .base.ref == "main" and .head.repo.full_name == $repo
+            ' <<< "$pr" > /dev/null; then
+              echo "::error::Select an open PR targeting main from this repository."
+              exit 1
+            fi
 
-          if ! jq -e '.mergeable == true and (.merge_commit_sha | type == "string")' <<< "$pr" > /dev/null; then
-            echo "::error::GitHub has no mergeable revision for this PR yet."
-            exit 1
-          fi
+            if jq -e '.mergeable == false' <<< "$pr" > /dev/null; then
+              echo "::error::Resolve the PR merge conflicts before deploying a preview."
+              exit 1
+            fi
+            if jq -e '.mergeable == true and (.merge_commit_sha | type == "string")' <<< "$pr" > /dev/null; then
+              break
+            fi
+            if [[ "$attempt" == 6 ]]; then
+              echo "::error::GitHub did not finish calculating the PR merge commit."
+              exit 1
+            fi
+            sleep 3
+          done
 
           jq -r '"head_sha=\(.head.sha)", "merge_sha=\(.merge_commit_sha)"' <<< "$pr" >> "$GITHUB_OUTPUT"
 
@@ -104,10 +114,19 @@ jobs:
             fi
           done
 
-      - uses: actions/checkout@v6
+      - name: Check out the workflow source
+        uses: actions/checkout@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Check out the checked PR merge commit
+        uses: actions/checkout@v6
         if: github.event_name == 'workflow_dispatch'
         with:
           ref: ${{ needs.check.outputs.merge_sha }}
+          path: preview-source
           persist-credentials: false
 
       - name: Build the preview image
@@ -117,7 +136,7 @@ jobs:
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
         run: |
           image="$PREVIEW_REGION-docker.pkg.dev/$PREVIEW_PROJECT/$PREVIEW_REPOSITORY/app:$MERGE_SHA"
-          docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY --tag "$image" .
+          docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY --tag "$image" preview-source
           printf 'PREVIEW_IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
 
       - uses: google-github-actions/auth@v3
@@ -129,6 +148,7 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
 
       - name: Deploy, verify, and publish the preview URL
+        shell: bash
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -145,8 +165,11 @@ jobs:
             exit 1
           fi
 
-          gcloud run services describe "$PREVIEW_SERVICE" \
-            --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" --format='value(metadata.name)' > /dev/null
+          service="$(gcloud run services describe "$PREVIEW_SERVICE" \
+            --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" --format=json)"
+          previous_revision="$(jq -r --arg tag "$PREVIEW_TAG" '
+            .status.traffic[]? | select(.tag == $tag) | .revisionName
+          ' <<< "$service")"
           gcloud auth configure-docker "$PREVIEW_REGION-docker.pkg.dev" --quiet
           docker push "$PREVIEW_IMAGE"
           image_repository="${PREVIEW_IMAGE%:*}"
@@ -158,13 +181,32 @@ jobs:
             --update-env-vars MONEY_MANAGER_MCP_SAMPLE=true \
             --min-instances 0 --max-instances 1 --quiet
 
-          preview_url="$(gcloud run services describe "$PREVIEW_SERVICE" \
-            --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" --format=json |
-            jq --arg tag "$PREVIEW_TAG" -er '.status.traffic[] | select(.tag == $tag) | .url')"
-          curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$preview_url/" > /dev/null
-          curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$preview_url/api/v1/health" |
-            jq -e '.status == "ok"' > /dev/null
-          bash scripts/smoke-mcp-sample.sh "$preview_url/mcp"
+          restore_tag() {
+            local tag_update=(--remove-tags "$PREVIEW_TAG")
+            if [[ -n "$previous_revision" ]]; then
+              tag_update=(--update-tags "$PREVIEW_TAG=$previous_revision")
+            fi
+            gcloud run services update-traffic "$PREVIEW_SERVICE" \
+              --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" "${tag_update[@]}" --quiet
+          }
+
+          smoke_check() {
+            preview_url="$(gcloud run services describe "$PREVIEW_SERVICE" \
+              --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" --format=json |
+              jq --arg tag "$PREVIEW_TAG" -er '.status.traffic[] | select(.tag == $tag) | .url')" &&
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$preview_url/" > /dev/null &&
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$preview_url/api/v1/health" |
+              jq -e '.status == "ok"' > /dev/null &&
+            bash scripts/smoke-mcp-sample.sh "$preview_url/mcp"
+          }
+
+          if ! smoke_check; then
+            echo "::error::The preview failed its smoke checks."
+            if ! restore_tag; then
+              echo "::error::Could not restore the preview tag. Check the Cloud Run traffic tags."
+            fi
+            exit 1
+          fi
 
           {
             printf '%s\n\n' '<!-- cloud-run-pr-preview -->'
@@ -185,7 +227,16 @@ jobs:
 
       - name: Remove the preview tag
         if: github.event.action == 'closed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.state')"
+          if [[ "$state" != closed ]]; then
+            echo "Skipping cleanup because the PR is no longer closed."
+            exit 0
+          fi
+
           traffic="$(gcloud run services describe "$PREVIEW_SERVICE" \
             --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" --format=json)"
           if jq --arg tag "$PREVIEW_TAG" -e 'any(.status.traffic[]?; .tag == $tag)' <<< "$traffic" > /dev/null; then

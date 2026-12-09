@@ -8,7 +8,7 @@ The [PR preview workflow](../.github/workflows/pr-preview.yml) runs `make check`
 2. Choose `main`, enter the PR number, and click **Run workflow**.
 3. After checks and deployment succeed, open the preview link in the PR comment or the run summary.
 
-The preview serves the PR merge commit tested by that run. To refresh it after a push, run the workflow again.
+The preview serves the PR merge commit tested by that run. To refresh it after a push, run the workflow again. If the new revision fails its smoke checks, the workflow restores the previous preview tag or removes it if this was the first deployment.
 
 ## Set up previews in the existing Google Cloud project
 
