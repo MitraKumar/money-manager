@@ -1,6 +1,14 @@
 # Cloud Run previews for pull requests
 
-The [PR preview workflow](../.github/workflows/pr-preview.yml) runs `make check` when a PR targeting `main` opens, reopens, or receives commits. After checks pass, same-repository PRs deploy a tagged revision to a dedicated Cloud Run service, unless every changed path is under the repository's root `docs/` directory. Docs-only PRs still run `make check`; a move between `docs/` and any other directory still deploys a preview. Fork PRs run checks with read-only permissions. Closing a same-repository PR, including merging it, still checks for and removes any existing preview tag. The production service is outside this workflow.
+The [PR preview workflow](../.github/workflows/pr-preview.yml) runs `make check` automatically when a PR targeting `main` opens, reopens, or receives commits. Deploy a Cloud Run preview manually for an open, same-repository PR targeting `main`. Closing or merging the PR removes its preview tag.
+
+## Deploy a preview
+
+1. In GitHub, open **Actions → PR preview → Run workflow**. You need write access to the repository.
+2. Choose `main`, enter the PR number, and click **Run workflow**.
+3. After checks and deployment succeed, open the preview link in the PR comment or the run summary.
+
+The preview serves the PR merge commit tested by that run. To refresh it after a push, run the workflow again.
 
 ## Set up previews in the existing Google Cloud project
 
@@ -16,7 +24,7 @@ The script defaults to `money-manager-517117` in `asia-south1` and `MitraKumar/m
 
 The preview identity gets Cloud Run Developer on `money-manager-preview`, Artifact Registry Writer on its preview repository, and permission to use only the preview runtime account. The GitHub runner builds the image and deploys its digest. This keeps preview CI out of the project-wide source deploy role. The bootstrap service uses a sample image so there is a baseline revision before the first tagged preview.
 
-The script can be rerun to reconcile the preview setup. If the preview service already exists with a different runtime account, the script stops before granting the preview deployer access to that service. Keep production releases in this same project under a separate Cloud Run service, image repository, and release identity. The script creates no production service or release binding. Use only synthetic data in public previews.
+For projects already using automatic previews, rerun the setup script after the manual workflow lands on `main`. This updates the existing Workload Identity provider to accept manual runs of this workflow from `main`, while preserving PR-close authentication. If the preview service already exists with a different runtime account, the script stops before granting the preview deployer access to that service. Keep production releases in this same project under a separate Cloud Run service, image repository, and release identity. The script creates no production service or release binding. Use only synthetic data in public previews.
 
 [Google Cloud WIF setup](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) · [Cloud Run image deployment roles](https://docs.cloud.google.com/run/docs/deploying)
 
@@ -39,11 +47,10 @@ Set the optional repository Actions variable `VITE_CLERK_PUBLISHABLE_KEY` to the
 
 ## Test the lifecycle
 
-1. Open a same-repository PR targeting `main` with a visible change to the React page. Confirm the checks run and the preview job publishes a link tagged `pr-<number>` on the PR.
-2. Open the tagged URL and confirm the visible change. Check that `/api/v1/health` returns `{"status":"ok"}` and that the preview service's default URL still serves its baseline.
-3. Push a second change. Confirm the same tag points to the latest revision and the PR comment is updated. Runs for the same PR are serialized, and an obsolete head is skipped before deployment.
+1. Open a same-repository PR targeting `main` with a visible React change. Confirm the checks run and the preview job is skipped.
+2. Run **PR preview** manually from `main` with the PR number. Confirm it publishes a URL tagged `pr-<number>`, shows the expected UI change, and passes the HTTP and sample MCP smoke checks. Confirm the default service URL still serves its baseline.
+3. Push a second change and confirm the preview still serves the deployed version. Run the workflow again and confirm the same URL serves the new version and the PR comment updates.
 4. Close or merge the PR. Confirm the cleanup job succeeds and Cloud Run no longer lists the tag.
-5. Open a new same-repository PR that changes only a file in `docs/`. Confirm `check` succeeds and `preview` is skipped. Add a change outside `docs/` and confirm the next run deploys a preview.
 
 ## Improvements after the pilot
 

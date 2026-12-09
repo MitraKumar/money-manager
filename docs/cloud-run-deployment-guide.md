@@ -66,4 +66,4 @@ Plan database migrations so the previous application revision can still run afte
 
 ## CI/CD and pull request deployments
 
-The repository has a [Cloud Run PR preview workflow](cloud-run-preview-setup.md) that builds tagged previews for same-repository PRs targeting `main` and removes the tag when the PR closes. Configure the preview project and GitHub identity before enabling deploys. Automated production releases remain planned.
+The repository has a [Cloud Run PR preview workflow](cloud-run-preview-setup.md) that builds tagged previews on request for same-repository PRs targeting `main` and removes the tag when the PR closes. Configure the preview project and GitHub identity before enabling deploys. Automated production releases remain planned.
