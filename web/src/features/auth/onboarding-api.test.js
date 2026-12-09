@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { requestProfile } from './onboarding-api.js';
+import { LedgerProfileUnavailableError, requestProfile } from './onboarding-api.js';
 
 test('reads the authenticated user and recognizes incomplete onboarding', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ onboardingComplete: false }));
@@ -32,4 +32,18 @@ test('handles expired sessions and rejects failed saves', async (t) => {
   await assert.rejects(requestProfile(async () => 'test-session', {
     preferences: { currency: 'INR', timezone: 'UTC' },
   }), /Could not save/);
+});
+
+test('distinguishes a missing ledger API from sign-in and transient failures', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('404 page not found', { status: 404 }));
+  await assert.rejects(
+    requestProfile(async () => 'test-session'),
+    { name: 'LedgerProfileUnavailableError', message: /signed in.*not available in this build/ },
+  );
+  await assert.rejects(
+    requestProfile(async () => 'test-session', { preferences: { currency: 'INR', timezone: 'UTC' } }),
+    LedgerProfileUnavailableError,
+  );
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
+  await assert.rejects(requestProfile(async () => 'test-session'), /Could not load your ledger profile/);
 });

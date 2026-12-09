@@ -1,3 +1,10 @@
+export class LedgerProfileUnavailableError extends Error {
+  constructor() {
+    super('You’re signed in, but ledger profiles are not available in this build yet.');
+    this.name = 'LedgerProfileUnavailableError';
+  }
+}
+
 export async function requestProfile(getToken, { preferences, signal } = {}) {
   const token = await getToken();
   if (!token) throw new Error('Your session expired. Sign out and sign in again.');
@@ -13,6 +20,7 @@ export async function requestProfile(getToken, { preferences, signal } = {}) {
     cache: 'no-store',
   });
   if (response.status === 401) throw new Error('Your session expired. Sign out and sign in again.');
+  if (response.status === 404) throw new LedgerProfileUnavailableError();
   if (!response.ok) {
     throw new Error(preferences ? 'Could not save your ledger preferences. Try again.' : 'Could not load your ledger profile. Try again.');
   }
