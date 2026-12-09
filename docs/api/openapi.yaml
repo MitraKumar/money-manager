@@ -3,9 +3,8 @@ info:
   title: Money Manager MVP API
   version: 0.1.0
   description: >
-    Health is available in the application. Ledger handlers are exercised
-    with a verified owner resolver in integration tests. The deployed ledger
-    routes require Clerk session verification and onboarding to be wired.
+    Go verifies Clerk bearer tokens and derives ledger ownership from the
+    verified identity. Health is public.
 servers:
   - url: /api/v1
 security:
@@ -52,6 +51,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CurrentUser'
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '500': { $ref: '#/components/responses/ProfileUnavailable' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
   /onboarding:
     put:
       operationId: completeOnboarding
@@ -64,6 +65,7 @@ paths:
             schema:
               type: object
               required: [currency, timezone]
+              additionalProperties: false
               properties:
                 currency: { $ref: '#/components/schemas/Currency' }
                 timezone: { type: string, description: IANA accounting time zone }
@@ -85,6 +87,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/ProfileUnavailable' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
   /accounts:
     post:
       operationId: createAccount
@@ -260,6 +264,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
   responses:
+    ProfileUnavailable:
+      description: The ledger profile could not be accessed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     InvalidRequest:
       description: Invalid request body, date range, cursor, or field value.
       content:
