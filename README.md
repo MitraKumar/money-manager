@@ -28,11 +28,6 @@ Run `docker compose up -d --wait postgres`, then `docker compose run --rm -T mig
 See the [local Postgres guide](docs/local-postgres.md) for the development connection,
 migration status, and reset commands. No Neon credentials are needed.
 
-## Sample MCP transport
-
-See the [sample MCP guide](docs/mcp-sample.md) for the opt-in Streamable HTTP
-fixture and connection check. It cannot read or write any ledger.
-
 ## Deploy
 
 ```sh
@@ -44,3 +39,8 @@ The default Cloud Run service name is `money-manager`. Set `SERVICE` to override
 ## Current scope
 
 The scaffold includes the Vite frontend, Go server, health endpoint, and single-container build. Clerk, Neon persistence, ledger workflows, and MCP are tracked in the [feature tracker](docs/web-feature-tracker.md). See the [API review guide](docs/api/README.md) and the [application structure guide](docs/architecture/application-structure.md) for package boundaries.
+
+## Sample MCP transport
+
+See the [sample MCP guide](docs/mcp-sample.md) for the opt-in Streamable HTTP
+fixture and connection check. It cannot read or write any ledger.
