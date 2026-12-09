@@ -3,9 +3,11 @@ package ledger
 import (
 	"context"
 	"errors"
-	"regexp"
+	"strings"
 	"time"
 	_ "time/tzdata"
+
+	"golang.org/x/text/currency"
 )
 
 var ErrOnboardingConflict = errors.New("onboarding already completed with different preferences")
@@ -37,11 +39,10 @@ func (s *Profiles) Get(ctx context.Context, issuer, subject string) (Profile, er
 	return s.store.Profile(ctx, issuer, subject)
 }
 
-var currencyCode = regexp.MustCompile("^[A-Z]{3}$")
-
 func (s *Profiles) Complete(ctx context.Context, issuer, subject string, preferences Preferences) (Profile, error) {
-	if !currencyCode.MatchString(preferences.Currency) {
-		return Profile{}, &ValidationError{"currency", "must be a three-letter uppercase currency code"}
+	unit, err := currency.ParseISO(preferences.Currency)
+	if err != nil || unit == (currency.Unit{}) || preferences.Currency != strings.ToUpper(preferences.Currency) {
+		return Profile{}, &ValidationError{"currency", "must be a supported uppercase ISO 4217 currency code"}
 	}
 	if _, err := time.LoadLocation(preferences.Timezone); err != nil ||
 		preferences.Timezone == "" || preferences.Timezone == "Local" {
