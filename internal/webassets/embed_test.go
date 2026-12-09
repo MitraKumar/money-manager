@@ -38,7 +38,7 @@ func TestFrontendRoutes(t *testing.T) {
 		})
 	}
 
-	for _, route := range []string{"/assets/missing.js", "/v1/unknown", "/not-a-page"} {
+	for _, route := range []string{"/assets/missing.js", "/api/v1/unknown", "/v1/health", "/not-a-page"} {
 		t.Run(route, func(t *testing.T) {
 			response := httptest.NewRecorder()
 			mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, route, nil))
@@ -49,7 +49,7 @@ func TestFrontendRoutes(t *testing.T) {
 	}
 
 	health := httptest.NewRecorder()
-	mux.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/v1/health", nil))
+	mux.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))
 	if health.Code != http.StatusOK || !strings.Contains(health.Body.String(), `"status":"ok"`) {
 		t.Fatalf("API health route shadowed: %d with %q", health.Code, health.Body.String())
 	}

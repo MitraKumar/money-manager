@@ -6,7 +6,7 @@ test('reads the authenticated user and recognizes incomplete onboarding', async 
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ onboardingComplete: false }));
   assert.deepEqual(await requestProfile(async () => 'test-session'), { onboardingComplete: false });
   const [path, options] = fetch.mock.calls[0].arguments;
-  assert.equal(path, '/v1/me');
+  assert.equal(path, '/api/v1/me');
   assert.equal(options.method, 'GET');
   assert.equal(options.headers.Authorization, 'Bearer test-session');
 });
@@ -16,7 +16,7 @@ test('saves preferences and requires a completed server profile', async (t) => {
   const preferences = { currency: 'INR', timezone: 'Asia/Kolkata' };
   assert.deepEqual(await requestProfile(async () => 'test-session', { preferences }), { onboardingComplete: true });
   const [path, options] = fetch.mock.calls[0].arguments;
-  assert.equal(path, '/v1/onboarding');
+  assert.equal(path, '/api/v1/onboarding');
   assert.equal(options.method, 'PUT');
   assert.deepEqual(JSON.parse(options.body), preferences);
   fetch.mock.mockImplementation(async () => Response.json({ onboardingComplete: false }));

@@ -22,7 +22,7 @@ go run .
 Build React before compiling Go so the binary includes the latest frontend. Open the local app, verify that it can reach the API, and check the health endpoint:
 
 ```sh
-curl --fail http://localhost:8080/v1/health
+curl --fail http://localhost:8080/api/v1/health
 ```
 
 ## Deploy with gcloud
@@ -43,7 +43,7 @@ For an update, use the same service name, project, and region. The CLI uploads t
 ## Verify the release
 
 1. In Cloud Run, confirm the new revision is ready and has the intended traffic allocation.
-2. Open the service URL and check that React loads and reaches the API. Verify `/v1/health` returns a successful response.
+2. Open the service URL and check that React loads and reaches the API. Verify `/api/v1/health` returns a successful response.
 3. Exercise the workflows changed by the release using test data. Check revision logs for errors.
 4. For environments with zero minimum instances, repeat a browser or API request after scale-to-zero to check first-request latency.
 

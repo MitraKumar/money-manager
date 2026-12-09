@@ -40,7 +40,7 @@ Set the optional repository Actions variable `VITE_CLERK_PUBLISHABLE_KEY` to the
 ## Test the lifecycle
 
 1. Open a same-repository PR targeting `main` with a visible change to the React page. Confirm the checks run and the preview job publishes a link tagged `pr-<number>` on the PR.
-2. Open the tagged URL and confirm the visible change. Check that `/v1/health` returns `{"status":"ok"}` and that the preview service's default URL still serves its baseline.
+2. Open the tagged URL and confirm the visible change. Check that `/api/v1/health` returns `{"status":"ok"}` and that the preview service's default URL still serves its baseline.
 3. Push a second change. Confirm the same tag points to the latest revision and the PR comment is updated. Runs for the same PR are serialized, and an obsolete head is skipped before deployment.
 4. Close or merge the PR. Confirm the cleanup job succeeds and Cloud Run no longer lists the tag.
 

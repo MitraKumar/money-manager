@@ -2,7 +2,7 @@ export async function requestProfile(getToken, { preferences, signal } = {}) {
   const token = await getToken();
   if (!token) throw new Error('Your session expired. Sign out and sign in again.');
 
-  const response = await fetch(preferences ? '/v1/onboarding' : '/v1/me', {
+  const response = await fetch(preferences ? '/api/v1/onboarding' : '/api/v1/me', {
     method: preferences ? 'PUT' : 'GET',
     headers: {
       Authorization: `Bearer ${token}`,
