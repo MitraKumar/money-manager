@@ -1,158 +1,156 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="390" height="874" viewBox="0 0 390 874" role="img" aria-labelledby="title desc">
-<title id="title">Money Manager — mobile transaction sheet</title>
-<desc id="desc">A manual expense form slides in from the bottom and puts the amount first, followed by the date, account, category and description.</desc>
+<title id="title">Money Manager · Add Transaction on mobile</title>
+<desc id="desc">An amount-first modal bottom sheet with a full-width save button and cancel control.</desc>
 <g font-family="Inter, DejaVu Sans, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
-<rect x="0" y="0" width="390" height="874" rx="0" fill="#F4F5EF" stroke="none" stroke-width="1"/>
-<rect x="0" y="0" width="390" height="65" rx="0" fill="#FAFBF7" stroke="none" stroke-width="1"/>
-<line x1="0" y1="65" x2="390" y2="65" stroke="#DEE5D9" stroke-width="1"/>
-<rect x="16" y="16" width="33" height="33" rx="10" fill="#17271D" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="390" height="874" rx="0" fill="#F5F5ED" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="390" height="65" rx="0" fill="#FBFBF6" stroke="none" stroke-width="1"/>
+<line x1="0" y1="65" x2="390" y2="65" stroke="#E0E4D8" stroke-width="1"/>
+<rect x="16" y="16" width="33" height="33" rx="10" fill="#192A1E" stroke="none" stroke-width="1"/>
 <g transform="translate(23 23) scale(0.7916666666666666)">
-<path d="M4 18V7l5 6 4-8 7 7v6M4 18h16" fill="none" stroke="#D3EF75" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M4 18V7l5 6 4-8 7 7v6M4 18h16" fill="none" stroke="#D6EF79" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="58" y="37" font-size="15" font-weight="740" fill="#18231B" text-anchor="start" letter-spacing="0">Money Manager</text>
-<circle cx="356" cy="32" r="15" fill="#E9F2DF"/>
-<text x="356" y="36" font-size="11" font-weight="720" fill="#285C37" text-anchor="middle" letter-spacing="0">D</text>
-<text x="16" y="108" font-size="29" font-weight="750" fill="#18231B" text-anchor="start" letter-spacing="-0.7">Overview</text>
-<rect x="226" y="81" width="148" height="33" rx="16.5" fill="#FFFFFF" stroke="#DEE5D9" stroke-width="1"/>
-<g transform="translate(239 89.5) scale(0.6666666666666666)">
-<path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 2v5m10-5v5M3 10h18" fill="none" stroke="#18231B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="58" y="37" font-size="15" font-weight="740" fill="#19251B" text-anchor="start" letter-spacing="0">Money Manager</text>
+<circle cx="353" cy="32" r="19" fill="#E7EFDB" stroke="none"/>
+<g transform="translate(344 23) scale(0.75)">
+<path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM10 3h4l1 3 3 1 3 2-1 3 1 3-3 2-3 1-1 3h-4l-1-3-3-1-3-2 1-3-1-3 3-2 3-1z" fill="none" stroke="#2B6239" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="262" y="102" font-size="11.5" font-weight="670" fill="#18231B" text-anchor="start" letter-spacing="0">December 2026</text>
-<rect x="16" y="126" width="358" height="173" rx="22" fill="#17271D" stroke="none" stroke-width="1"/>
+<text x="16" y="107" font-size="29" font-weight="750" fill="#19251B" text-anchor="start" letter-spacing="-0.7">Overview</text>
+<rect x="226" y="81" width="148" height="33" rx="16.5" fill="#FFFFFF" stroke="#E0E4D8" stroke-width="1"/>
+<g transform="translate(238 89.5) scale(0.6666666666666666)">
+<path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 2v5m10-5v5M3 10h18" fill="none" stroke="#19251B" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="260" y="102" font-size="11.5" font-weight="670" fill="#19251B" text-anchor="start" letter-spacing="0">December 2026</text>
+<rect x="16" y="123" width="358" height="158" rx="22" fill="#192A1E" stroke="none" stroke-width="1"/>
 <defs>
-<clipPath id="phone-hero">
-<rect x="16" y="126" width="358" height="173" rx="22"/>
+<clipPath id="mo-v2">
+<rect x="16" y="123" width="358" height="158" rx="22"/>
 </clipPath>
 </defs>
-<g clip-path="url(#phone-hero)" fill="none" stroke="#466451" stroke-width="1" opacity=".66">
-<ellipse cx="368" cy="139" rx="45" ry="31" transform="rotate(-34 368 139)"/>
-<ellipse cx="368" cy="139" rx="64" ry="44" transform="rotate(-34 368 139)"/>
-<ellipse cx="368" cy="139" rx="83" ry="57" transform="rotate(-34 368 139)"/>
-<ellipse cx="368" cy="139" rx="102" ry="70" transform="rotate(-34 368 139)"/>
-<ellipse cx="368" cy="139" rx="121" ry="83" transform="rotate(-34 368 139)"/>
-<ellipse cx="368" cy="139" rx="140" ry="96" transform="rotate(-34 368 139)"/>
-<ellipse cx="368" cy="139" rx="159" ry="109" transform="rotate(-34 368 139)"/>
+<g clip-path="url(#mo-v2)" fill="none" stroke="#55715A" stroke-width="1" opacity=".55">
+<ellipse cx="368" cy="136" rx="45" ry="31" transform="rotate(-34 368 136)"/>
+<ellipse cx="368" cy="136" rx="64" ry="44" transform="rotate(-34 368 136)"/>
+<ellipse cx="368" cy="136" rx="83" ry="57" transform="rotate(-34 368 136)"/>
+<ellipse cx="368" cy="136" rx="102" ry="70" transform="rotate(-34 368 136)"/>
+<ellipse cx="368" cy="136" rx="121" ry="83" transform="rotate(-34 368 136)"/>
+<ellipse cx="368" cy="136" rx="140" ry="96" transform="rotate(-34 368 136)"/>
+<ellipse cx="368" cy="136" rx="159" ry="109" transform="rotate(-34 368 136)"/>
 </g>
-<text x="32" y="155" font-size="11" font-weight="720" fill="#D9F38B" text-anchor="start" letter-spacing="1.45">MONTHLY SPENDING</text>
-<text x="30" y="210" font-size="48" font-weight="750" fill="#FFFFFF" text-anchor="start" letter-spacing="-1.5">₹28,450</text>
-<line x1="32" y1="225" x2="358" y2="225" stroke="#405548" stroke-width="1"/>
-<text x="32" y="249" font-size="11" font-weight="720" fill="#B9CABE" text-anchor="start" letter-spacing="1.45">INCOME</text>
-<text x="32" y="276" font-size="20" font-weight="730" fill="#FFFFFF" text-anchor="start" letter-spacing="0">₹64,000</text>
-<line x1="180" y1="244" x2="180" y2="278" stroke="#405548" stroke-width="1"/>
-<text x="197" y="249" font-size="11" font-weight="720" fill="#B9CABE" text-anchor="start" letter-spacing="1.45">NET CASH FLOW</text>
-<text x="197" y="276" font-size="20" font-weight="730" fill="#D9F38B" text-anchor="start" letter-spacing="0">+₹35,550</text>
-<rect x="16" y="312" width="358" height="68" rx="16" fill="#FFFFFF" stroke="#DEE5D9" stroke-width="1"/>
-<text x="31" y="339" font-size="13" font-weight="730" fill="#18231B" text-anchor="start" letter-spacing="0">Account balances</text>
-<text x="31" y="358" font-size="11" font-weight="530" fill="#506056" text-anchor="start" letter-spacing="0">Current total · 3 accounts</text>
-<text x="339" y="351" font-size="19" font-weight="740" fill="#18231B" text-anchor="end" letter-spacing="0">₹1,24,800</text>
-<g transform="translate(345 339) scale(0.6666666666666666)">
-<path d="M9 5l7 7-7 7" fill="none" stroke="#506056" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="154" font-size="10.5" font-weight="720" fill="#D8F084" text-anchor="start" letter-spacing="1.23">SPENT THIS MONTH</text>
+<text x="30" y="196" font-size="47" font-weight="740" fill="#FFFFFF" text-anchor="start" letter-spacing="-1.6">₹28,450</text>
+<line x1="32" y1="203" x2="358" y2="203" stroke="#45594A" stroke-width="1"/>
+<text x="32" y="230" font-size="10.5" font-weight="720" fill="#BECFBC" text-anchor="start" letter-spacing="1.23">INCOME</text>
+<text x="32" y="254" font-size="19" font-weight="710" fill="#FFFFFF" text-anchor="start" letter-spacing="0">+₹64,000</text>
+<line x1="184.26" y1="226" x2="184.26" y2="258" stroke="#45594A" stroke-width="1"/>
+<text x="202.16" y="230" font-size="10.5" font-weight="720" fill="#BECFBC" text-anchor="start" letter-spacing="1.23">NET CASH FLOW</text>
+<text x="202.16" y="254" font-size="19" font-weight="720" fill="#D8F084" text-anchor="start" letter-spacing="0">+₹35,550</text>
+<rect x="16" y="293" width="358" height="109" rx="17" fill="#F0F3DE" stroke="#E0E4D8" stroke-width="1"/>
+<text x="31" y="319" font-size="13" font-weight="730" fill="#19251B" text-anchor="start" letter-spacing="0">Monthly budget</text>
+<text x="359" y="319" font-size="11" font-weight="690" fill="#2B6239" text-anchor="end" letter-spacing="0">71% used</text>
+<text x="31" y="352" font-size="22" font-weight="745" fill="#19251B" text-anchor="start" letter-spacing="-0.5">₹11,550 left</text>
+<rect x="31" y="370" width="328" height="6" rx="3" fill="#D9E1C6" stroke="none" stroke-width="1"/>
+<rect x="31" y="370" width="233.29" height="6" rx="3" fill="#567449" stroke="none" stroke-width="1"/>
+<text x="31" y="391" font-size="10.5" font-weight="570" fill="#515D50" text-anchor="start" letter-spacing="0">₹28,450 spent of ₹40,000</text>
+<rect x="16" y="414" width="358" height="54" rx="15" fill="#FFFFFF" stroke="#E0E4D8" stroke-width="1"/>
+<text x="30" y="439" font-size="13.5" font-weight="730" fill="#19251B" text-anchor="start" letter-spacing="0">Accounts</text>
+<text x="30" y="455" font-size="10.5" font-weight="550" fill="#515D50" text-anchor="start" letter-spacing="0">Current total</text>
+<text x="337" y="446" font-size="18" font-weight="730" fill="#19251B" text-anchor="end" letter-spacing="0">₹1,24,800</text>
+<g transform="translate(343 433) scale(0.625)">
+<path d="M9 5l7 7-7 7" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<rect x="16" y="393" width="358" height="214" rx="19" fill="#FFFFFF" stroke="#DEE5D9" stroke-width="1"/>
-<text x="31" y="424" font-size="17" font-weight="730" fill="#18231B" text-anchor="start" letter-spacing="0">Spending breakdown</text>
-<rect x="276" y="405" width="82" height="27" rx="13.5" fill="#E9F2DF" stroke="#E9F2DF" stroke-width="1"/>
-<text x="317" y="423" font-size="10" font-weight="670" fill="#18231B" text-anchor="middle" letter-spacing="0">4 categories</text>
-<text x="31" y="452" font-size="12.5" font-weight="620" fill="#18231B" text-anchor="start" letter-spacing="0">Housing</text>
-<text x="359" y="452" font-size="12.5" font-weight="720" fill="#18231B" text-anchor="end" letter-spacing="0">₹14,000</text>
-<rect x="31" y="460" width="328" height="6" rx="3" fill="#EEF2E9" stroke="none" stroke-width="1"/>
-<rect x="31" y="460" width="328" height="6" rx="3" fill="#5C8751" stroke="none" stroke-width="1"/>
-<text x="31" y="491" font-size="12.5" font-weight="620" fill="#18231B" text-anchor="start" letter-spacing="0">Food &amp; groceries</text>
-<text x="359" y="491" font-size="12.5" font-weight="720" fill="#18231B" text-anchor="end" letter-spacing="0">₹7,250</text>
-<rect x="31" y="499" width="328" height="6" rx="3" fill="#EEF2E9" stroke="none" stroke-width="1"/>
-<rect x="31" y="499" width="170.56" height="6" rx="3" fill="#AFC894" stroke="none" stroke-width="1"/>
-<text x="31" y="530" font-size="12.5" font-weight="620" fill="#18231B" text-anchor="start" letter-spacing="0">Commute</text>
-<text x="359" y="530" font-size="12.5" font-weight="720" fill="#18231B" text-anchor="end" letter-spacing="0">₹4,200</text>
-<rect x="31" y="538" width="328" height="6" rx="3" fill="#EEF2E9" stroke="none" stroke-width="1"/>
-<rect x="31" y="538" width="98.4" height="6" rx="3" fill="#AFC894" stroke="none" stroke-width="1"/>
-<text x="31" y="569" font-size="12.5" font-weight="620" fill="#18231B" text-anchor="start" letter-spacing="0">Shopping</text>
-<text x="359" y="569" font-size="12.5" font-weight="720" fill="#18231B" text-anchor="end" letter-spacing="0">₹3,000</text>
-<rect x="31" y="577" width="328" height="6" rx="3" fill="#EEF2E9" stroke="none" stroke-width="1"/>
-<rect x="31" y="577" width="68.88" height="6" rx="3" fill="#AFC894" stroke="none" stroke-width="1"/>
-<rect x="16" y="621" width="358" height="123" rx="18" fill="#FFFFFF" stroke="#DEE5D9" stroke-width="1"/>
-<text x="31" y="650" font-size="16" font-weight="730" fill="#18231B" text-anchor="start" letter-spacing="0">Recent transactions</text>
-<text x="357" y="649" font-size="11" font-weight="730" fill="#285C37" text-anchor="end" letter-spacing="0">View all</text>
-<rect x="31" y="660" width="30" height="30" rx="11" fill="#F0F3EB" stroke="none" stroke-width="1"/>
-<g transform="translate(37.5 666.5) scale(0.7083333333333334)">
-<path d="M4 8h16l-1 13H5zM8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#46564B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="481" width="358" height="170" rx="17" fill="#FFFFFF" stroke="#E0E4D8" stroke-width="1"/>
+<text x="31" y="510" font-size="17.5" font-weight="730" fill="#19251B" text-anchor="start" letter-spacing="0">Where it went</text>
+<text x="356" y="509" font-size="11.5" font-weight="700" fill="#2B6239" text-anchor="end" letter-spacing="0">Reports →</text>
+<text x="31" y="540" font-size="12" font-weight="650" fill="#19251B" text-anchor="start" letter-spacing="0">Housing</text>
+<text x="359" y="540" font-size="12" font-weight="720" fill="#19251B" text-anchor="end" letter-spacing="0">₹14,000</text>
+<rect x="31" y="547" width="328" height="5" rx="2.5" fill="#EAEFE5" stroke="none" stroke-width="1"/>
+<rect x="31" y="547" width="161.40597539543057" height="5" rx="2.5" fill="#628452" stroke="none" stroke-width="1"/>
+<text x="31" y="579" font-size="12" font-weight="650" fill="#19251B" text-anchor="start" letter-spacing="0">Food &amp; groceries</text>
+<text x="359" y="579" font-size="12" font-weight="720" fill="#19251B" text-anchor="end" letter-spacing="0">₹7,250</text>
+<rect x="31" y="586" width="328" height="5" rx="2.5" fill="#EAEFE5" stroke="none" stroke-width="1"/>
+<rect x="31" y="586" width="83.58523725834797" height="5" rx="2.5" fill="#AFC795" stroke="none" stroke-width="1"/>
+<text x="31" y="618" font-size="12" font-weight="650" fill="#19251B" text-anchor="start" letter-spacing="0">Commute</text>
+<text x="359" y="618" font-size="12" font-weight="720" fill="#19251B" text-anchor="end" letter-spacing="0">₹4,200</text>
+<rect x="31" y="625" width="328" height="5" rx="2.5" fill="#EAEFE5" stroke="none" stroke-width="1"/>
+<rect x="31" y="625" width="48.42179261862917" height="5" rx="2.5" fill="#AFC795" stroke="none" stroke-width="1"/>
+<rect x="16" y="663" width="358" height="79" rx="17" fill="#FFFFFF" stroke="#E0E4D8" stroke-width="1"/>
+<text x="31" y="689" font-size="16" font-weight="730" fill="#19251B" text-anchor="start" letter-spacing="0">Recent activity</text>
+<text x="356" y="689" font-size="11" font-weight="700" fill="#2B6239" text-anchor="end" letter-spacing="0">View all</text>
+<rect x="31" y="703" width="29" height="29" rx="9.666666666666666" fill="#F0F3EB" stroke="none" stroke-width="1"/>
+<g transform="translate(37 709) scale(0.7083333333333334)">
+<path d="M4 8h16l-1 13H5zM8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#46564B" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="71" y="673" font-size="12.5" font-weight="720" fill="#18231B" text-anchor="start" letter-spacing="0">Groceries</text>
-<text x="71" y="689" font-size="11" font-weight="530" fill="#506056" text-anchor="start" letter-spacing="0">Food &amp; groceries</text>
-<text x="358" y="680" font-size="12.5" font-weight="730" fill="#18231B" text-anchor="end" letter-spacing="0">−₹1,240</text>
-<rect x="31" y="698" width="30" height="30" rx="11" fill="#E5F1D9" stroke="none" stroke-width="1"/>
-<g transform="translate(37.5 704.5) scale(0.7083333333333334)">
-<path d="M19 5 5 19m0-11v11h11" fill="none" stroke="#285C37" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="70" y="716" font-size="12" font-weight="720" fill="#19251B" text-anchor="start" letter-spacing="0">Groceries</text>
+<text x="70" y="731" font-size="10.5" font-weight="530" fill="#515D50" text-anchor="start" letter-spacing="0">Food &amp; groceries</text>
+<text x="357" y="722" font-size="12.5" font-weight="730" fill="#19251B" text-anchor="end" letter-spacing="0">−₹1,240</text>
+<rect x="212" y="751" width="162" height="44" rx="22" fill="#D6EF79" stroke="#D6EF79" stroke-width="1"/>
+<g transform="translate(224 765) scale(0.6666666666666666)">
+<path d="M12 5v14M5 12h14" fill="none" stroke="#192A1E" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="71" y="711" font-size="12.5" font-weight="720" fill="#18231B" text-anchor="start" letter-spacing="0">Salary</text>
-<text x="71" y="727" font-size="11" font-weight="530" fill="#506056" text-anchor="start" letter-spacing="0">Salary</text>
-<text x="358" y="718" font-size="12.5" font-weight="730" fill="#285C37" text-anchor="end" letter-spacing="0">+₹64,000</text>
-<rect x="213" y="755" width="160" height="39" rx="19.5" fill="#D3EF75" stroke="#D3EF75" stroke-width="1"/>
-<g transform="translate(226 766.5) scale(0.6666666666666666)">
-<path d="M12 5v14M5 12h14" fill="none" stroke="#17271D" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="246" y="777.5" font-size="13" font-weight="670" fill="#192A1E" text-anchor="start" letter-spacing="0">Add transaction</text>
+<text x="16" y="779" font-size="11" font-weight="560" fill="#515D50" text-anchor="start" letter-spacing="0">Demo ledger · INR</text>
+<rect x="0" y="806" width="390" height="68" rx="0" fill="#FBFBF6" stroke="none" stroke-width="1"/>
+<line x1="0" y1="806" x2="390" y2="806" stroke="#E0E4D8" stroke-width="1"/>
+<rect x="24" y="814" width="50" height="28" rx="14" fill="#E7EFDB" stroke="none" stroke-width="1"/>
+<g transform="translate(40 819) scale(0.75)">
+<path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z" fill="none" stroke="#2B6239" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="249" y="779" font-size="13" font-weight="670" fill="#17271D" text-anchor="start" letter-spacing="0">Add transaction</text>
-<text x="16" y="781" font-size="10.5" font-weight="560" fill="#506056" text-anchor="start" letter-spacing="0">Sample data · INR</text>
-<rect x="0" y="806" width="390" height="68" rx="0" fill="#FAFBF7" stroke="none" stroke-width="1"/>
-<line x1="0" y1="806" x2="390" y2="806" stroke="#DEE5D9" stroke-width="1"/>
-<rect x="25" y="816" width="48" height="26" rx="13" fill="#E9F2DF" stroke="none" stroke-width="1"/>
-<g transform="translate(40 820) scale(0.75)">
-<path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z" fill="none" stroke="#285C37" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="49" y="855" font-size="10.5" font-weight="740" fill="#2B6239" text-anchor="middle" letter-spacing="0">Overview</text>
+<g transform="translate(137.3 819) scale(0.75)">
+<path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="49" y="855" font-size="10" font-weight="730" fill="#285C37" text-anchor="middle" letter-spacing="0">Overview</text>
-<g transform="translate(137.3 820) scale(0.75)">
-<path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4" fill="none" stroke="#506056" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="146.3" y="855" font-size="10.5" font-weight="570" fill="#515D50" text-anchor="middle" letter-spacing="0">Activity</text>
+<g transform="translate(234.6 819) scale(0.75)">
+<path d="M3 20h18M7 16v-5m5 5V5m5 11V8" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="146.3" y="855" font-size="10" font-weight="560" fill="#506056" text-anchor="middle" letter-spacing="0">Transactions</text>
-<g transform="translate(234.6 820) scale(0.75)">
-<path d="M3 8l9-5 9 5M4 10h16M6 11v7m6-7v7m6-7v7M3 20h18" fill="none" stroke="#506056" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="243.6" y="855" font-size="10.5" font-weight="570" fill="#515D50" text-anchor="middle" letter-spacing="0">Reports</text>
+<g transform="translate(331.9 819) scale(0.75)">
+<path d="M3 8l9-5 9 5M4 10h16M6 11v7m6-7v7m6-7v7M3 20h18" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="243.6" y="855" font-size="10" font-weight="560" fill="#506056" text-anchor="middle" letter-spacing="0">Accounts</text>
-<g transform="translate(331.9 820) scale(0.75)">
-<path d="M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM10 3h4l1 3 3 1 3 2-1 3 1 3-3 2-3 1-1 3h-4l-1-3-3-1-3-2 1-3-1-3 3-2 3-1z" fill="none" stroke="#506056" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="340.9" y="855" font-size="10.5" font-weight="570" fill="#515D50" text-anchor="middle" letter-spacing="0">Accounts</text>
+<rect x="0" y="0" width="390" height="874" rx="0" fill="#122319" stroke="none" stroke-width="1" opacity=".53"/>
+<rect x="0" y="252" width="390" height="622" rx="22" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="0" y="826" width="390" height="48" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
+<rect x="174" y="264" width="42" height="4" rx="2" fill="#CAD6C6" stroke="none" stroke-width="1"/>
+<text x="16" y="309" font-size="24.5" font-weight="740" fill="#19251B" text-anchor="start" letter-spacing="-0.5">Add transaction</text>
+<circle cx="354" cy="298" r="16" fill="#EEF2E8" stroke="none"/>
+<g transform="translate(346 290) scale(0.6666666666666666)">
+<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="340.9" y="855" font-size="10" font-weight="560" fill="#506056" text-anchor="middle" letter-spacing="0">Settings</text>
-<rect x="0" y="0" width="390" height="874" rx="0" fill="#112118" stroke="none" stroke-width="1" opacity=".50"/>
-<rect x="0" y="255" width="390" height="619" rx="22" fill="#FFFFFF" stroke="none" stroke-width="1"/>
-<rect x="0" y="850" width="390" height="24" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1"/>
-<rect x="174" y="267" width="42" height="4" rx="2" fill="#CAD5C8" stroke="none" stroke-width="1"/>
-<text x="17" y="312" font-size="25" font-weight="745" fill="#18231B" text-anchor="start" letter-spacing="-0.5">Add transaction</text>
-<circle cx="354" cy="302" r="15" fill="#F0F3EC"/>
-<g transform="translate(346 294) scale(0.6666666666666666)">
-<path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#506056" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="16" y="329" width="358" height="41" rx="12" fill="#EFF2E8" stroke="none" stroke-width="1"/>
+<rect x="20" y="333" width="116.66666666666667" height="33" rx="9" fill="#192A1E" stroke="none" stroke-width="1"/>
+<text x="78.33333333333334" y="355" font-size="12.5" font-weight="680" fill="#FFFFFF" text-anchor="middle" letter-spacing="0">Expense</text>
+<text x="195" y="355" font-size="12.5" font-weight="680" fill="#515D50" text-anchor="middle" letter-spacing="0">Income</text>
+<text x="311.6666666666667" y="355" font-size="12.5" font-weight="680" fill="#515D50" text-anchor="middle" letter-spacing="0">Transfer</text>
+<text x="16" y="397" font-size="12.5" font-weight="710" fill="#19251B" text-anchor="start" letter-spacing="0">Amount</text>
+<rect x="16" y="406" width="358" height="62" rx="12" fill="#F5F8ED" stroke="#A9B79A" stroke-width="1"/>
+<text x="31" y="446" font-size="32" font-weight="740" fill="#19251B" text-anchor="start" letter-spacing="-0.7">₹450.00</text>
+<text x="359" y="441" font-size="11.5" font-weight="730" fill="#515D50" text-anchor="end" letter-spacing="0">INR</text>
+<text x="16" y="503" font-size="12" font-weight="720" fill="#19251B" text-anchor="start" letter-spacing="0">Date</text>
+<rect x="16" y="511" width="170" height="40" rx="10" fill="#FAFBF6" stroke="#E0E4D8" stroke-width="1"/>
+<text x="28" y="536" font-size="13" font-weight="570" fill="#19251B" text-anchor="start" letter-spacing="0">09 Dec 2026</text>
+<g transform="translate(158 524) scale(0.625)">
+<path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 2v5m10-5v5M3 10h18" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<rect x="16" y="331" width="358" height="41" rx="12" fill="#EFF2EA" stroke="none" stroke-width="1"/>
-<rect x="20" y="335" width="116.66666666666667" height="33" rx="9" fill="#17271D" stroke="none" stroke-width="1"/>
-<text x="78.33333333333334" y="356.5" font-size="12.5" font-weight="680" fill="#FFFFFF" text-anchor="middle" letter-spacing="0">Expense</text>
-<text x="195" y="356.5" font-size="12.5" font-weight="680" fill="#506056" text-anchor="middle" letter-spacing="0">Income</text>
-<text x="311.6666666666667" y="356.5" font-size="12.5" font-weight="680" fill="#506056" text-anchor="middle" letter-spacing="0">Transfer</text>
-<text x="16" y="397" font-size="12.5" font-weight="710" fill="#18231B" text-anchor="start" letter-spacing="0">Amount</text>
-<rect x="16" y="406" width="358" height="64" rx="12" fill="#F7FAF2" stroke="#A1B08E" stroke-width="1"/>
-<text x="29" y="447" font-size="33" font-weight="745" fill="#18231B" text-anchor="start" letter-spacing="-0.7">₹450.00</text>
-<text x="358" y="445" font-size="11.5" font-weight="680" fill="#506056" text-anchor="end" letter-spacing="0">INR</text>
-<text x="16" y="499" font-size="12.5" font-weight="680" fill="#18231B" text-anchor="start" letter-spacing="0">Date</text>
-<rect x="16" y="507" width="169" height="38" rx="9" fill="#FAFBF8" stroke="#DEE5D9" stroke-width="1"/>
-<text x="28" y="531" font-size="13.2" font-weight="560" fill="#18231B" text-anchor="start" letter-spacing="0">09 Dec 2026</text>
-<g transform="translate(157 518) scale(0.625)">
-<path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM7 2v5m10-5v5M3 10h18" fill="none" stroke="#506056" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="202" y="503" font-size="12" font-weight="720" fill="#19251B" text-anchor="start" letter-spacing="0">Account</text>
+<rect x="202" y="511" width="172" height="40" rx="10" fill="#FAFBF6" stroke="#E0E4D8" stroke-width="1"/>
+<text x="214" y="536" font-size="13" font-weight="570" fill="#19251B" text-anchor="start" letter-spacing="0">Cash</text>
+<g transform="translate(346 524) scale(0.625)">
+<path d="M6 9l6 6 6-6" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="201" y="499" font-size="12.5" font-weight="680" fill="#18231B" text-anchor="start" letter-spacing="0">Account</text>
-<rect x="201" y="507" width="173" height="38" rx="9" fill="#FAFBF8" stroke="#DEE5D9" stroke-width="1"/>
-<text x="213" y="531" font-size="13.2" font-weight="560" fill="#18231B" text-anchor="start" letter-spacing="0">Cash</text>
-<g transform="translate(346 518) scale(0.625)">
-<path d="M6 9l6 6 6-6" fill="none" stroke="#506056" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="16" y="572" font-size="12" font-weight="720" fill="#19251B" text-anchor="start" letter-spacing="0">Category</text>
+<rect x="16" y="580" width="358" height="40" rx="10" fill="#FAFBF6" stroke="#E0E4D8" stroke-width="1"/>
+<text x="28" y="605" font-size="13" font-weight="570" fill="#19251B" text-anchor="start" letter-spacing="0">Commute</text>
+<g transform="translate(346 593) scale(0.625)">
+<path d="M6 9l6 6 6-6" fill="none" stroke="#515D50" stroke-width="1.72" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
-<text x="16" y="567" font-size="12.5" font-weight="680" fill="#18231B" text-anchor="start" letter-spacing="0">Category</text>
-<rect x="16" y="575" width="358" height="38" rx="9" fill="#FAFBF8" stroke="#DEE5D9" stroke-width="1"/>
-<text x="28" y="599" font-size="13.2" font-weight="560" fill="#18231B" text-anchor="start" letter-spacing="0">Commute</text>
-<g transform="translate(346 586) scale(0.625)">
-<path d="M6 9l6 6 6-6" fill="none" stroke="#506056" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<text x="16" y="635" font-size="12.5" font-weight="680" fill="#18231B" text-anchor="start" letter-spacing="0">Description</text>
-<rect x="16" y="643" width="358" height="38" rx="9" fill="#FAFBF8" stroke="#DEE5D9" stroke-width="1"/>
-<text x="28" y="667" font-size="13.2" font-weight="560" fill="#18231B" text-anchor="start" letter-spacing="0">Metro recharge</text>
-<line x1="0" y1="719" x2="390" y2="719" stroke="#DEE5D9" stroke-width="1"/>
-<rect x="16" y="737" width="358" height="46" rx="23" fill="#D3EF75" stroke="#D3EF75" stroke-width="1"/>
-<text x="195" y="764.5" font-size="13" font-weight="670" fill="#18231B" text-anchor="middle" letter-spacing="0">Save transaction</text>
-<text x="195" y="814" font-size="13" font-weight="680" fill="#506056" text-anchor="middle" letter-spacing="0">Cancel</text>
-<rect x="130" y="851" width="130" height="4" rx="2" fill="#D8DED4" stroke="none" stroke-width="1"/>
+<text x="16" y="642" font-size="12" font-weight="720" fill="#19251B" text-anchor="start" letter-spacing="0">Description</text>
+<rect x="16" y="650" width="358" height="40" rx="10" fill="#FAFBF6" stroke="#E0E4D8" stroke-width="1"/>
+<text x="28" y="675" font-size="13" font-weight="570" fill="#19251B" text-anchor="start" letter-spacing="0">Metro recharge</text>
+<rect x="0" y="718" width="390" height="156" rx="0" fill="#FAFBF6" stroke="none" stroke-width="1"/>
+<line x1="0" y1="718" x2="390" y2="718" stroke="#E0E4D8" stroke-width="1"/>
+<rect x="16" y="735" width="358" height="46" rx="23" fill="#D6EF79" stroke="#D6EF79" stroke-width="1"/>
+<text x="195" y="762.5" font-size="13" font-weight="670" fill="#19251B" text-anchor="middle" letter-spacing="0">Save transaction</text>
+<text x="195" y="810" font-size="13" font-weight="690" fill="#515D50" text-anchor="middle" letter-spacing="0">Cancel</text>
+<rect x="129" y="848" width="132" height="4" rx="2" fill="#D7DED3" stroke="none" stroke-width="1"/>
 </g>
 </svg>
