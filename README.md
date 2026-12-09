@@ -28,6 +28,11 @@ Run `docker compose up -d --wait postgres`, then `docker compose run --rm -T mig
 See the [local Postgres guide](docs/local-postgres.md) for the development connection,
 migration status, and reset commands. No Neon credentials are needed.
 
+## Sample MCP transport
+
+See the [sample MCP guide](docs/mcp-sample.md) for the opt-in Streamable HTTP
+fixture and connection check. It cannot read or write any ledger.
+
 ## Deploy
 
 ```sh
