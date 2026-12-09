@@ -12,26 +12,35 @@ jobs:
     if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      release_sha: ${{ steps.release.outputs.sha }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Verify the release commit is on main
+        id: release
         run: |
-          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+          release_sha="$(git rev-parse HEAD)"
+          if [[ "$release_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::The tag no longer points to the commit from the release event."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$release_sha" refs/remotes/origin/main; then
             echo "::error::The release tag must point to a commit in main's history."
             exit 1
           fi
+          printf 'sha=%s\n' "$release_sha" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
           cache: false
@@ -53,6 +62,8 @@ jobs:
       GCP_REGION: ${{ vars.GCP_RELEASE_REGION }}
       CLOUD_RUN_SERVICE: ${{ vars.GCP_RELEASE_SERVICE }}
       ARTIFACT_REPOSITORY: ${{ vars.GCP_RELEASE_REPOSITORY }}
+      RELEASE_SHA: ${{ needs.check.outputs.release_sha }}
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
     steps:
       - name: Validate production configuration
         env:
@@ -65,47 +76,89 @@ jobs:
               exit 1
             fi
           done
+          if [[ ! "$VITE_CLERK_PUBLISHABLE_KEY" =~ ^pk_live_[A-Za-z0-9_+/=-]+$ ]]; then
+            echo "::error::Set VITE_CLERK_PUBLISHABLE_KEY to the live Clerk publishable key for production."
+            exit 1
+          fi
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.check.outputs.release_sha }}
           persist-credentials: false
 
       - name: Build the release image
-        env:
-          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
         run: |
           registry="$GCP_REGION-docker.pkg.dev"
-          image="$registry/$GCP_PROJECT/$ARTIFACT_REPOSITORY/app:$GITHUB_SHA"
+          image="$registry/$GCP_PROJECT/$ARTIFACT_REPOSITORY/app:$RELEASE_SHA"
           docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY --tag "$image" .
           printf 'RELEASE_REGISTRY=%s\nRELEASE_IMAGE=%s\n' "$registry" "$image" >> "$GITHUB_ENV"
 
-      - uses: google-github-actions/auth@v3
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
         with:
           workload_identity_provider: ${{ vars.GCP_RELEASE_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_RELEASE_DEPLOYER }}
           project_id: ${{ vars.GCP_RELEASE_PROJECT }}
 
-      - uses: google-github-actions/setup-gcloud@v3
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
 
-      - name: Deploy the image digest and route production traffic
+      - name: Deploy and verify the tagged revision before promotion
         run: |
-          gcloud run services describe "$CLOUD_RUN_SERVICE" \
-            --project "$GCP_PROJECT" --region "$GCP_REGION" --format='value(metadata.name)'
+          target=(--project "$GCP_PROJECT" --region "$GCP_REGION")
+          service_state() {
+            gcloud run services describe "$CLOUD_RUN_SERVICE" "${target[@]}" --format=json
+          }
+          active_traffic() {
+            jq -c '[.status.traffic[] | select(.percent > 0) | {revisionName, percent}] | sort_by(.revisionName)'
+          }
+
+          service="$(service_state)"
+          last_run="$(jq -er '.metadata.labels["github-release-run"] // "0"' <<< "$service")"
+          if [[ ! "$last_run" =~ ^[0-9]+$ ]] || (( last_run > GITHUB_RUN_NUMBER )); then
+            echo "::error::A newer release run has already deployed to this service."
+            exit 1
+          fi
+          original_traffic="$(active_traffic <<< "$service")"
+
           gcloud auth configure-docker "$RELEASE_REGISTRY" --quiet
           docker push "$RELEASE_IMAGE"
           image_digest="$(docker image inspect --format '{{json .RepoDigests}}' "$RELEASE_IMAGE" |
             jq --arg prefix "${RELEASE_IMAGE%:*}@" -er 'first(.[] | select(startswith($prefix)))')"
 
-          revision="$(gcloud run deploy "$CLOUD_RUN_SERVICE" \
-            --project "$GCP_PROJECT" --region "$GCP_REGION" \
-            --image "$image_digest" --no-traffic --quiet \
-            --format='value(status.latestCreatedRevisionName)')"
-          gcloud run services update-traffic "$CLOUD_RUN_SERVICE" \
-            --project "$GCP_PROJECT" --region "$GCP_REGION" \
+          tag="release-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          remove_tag() {
+            gcloud run services update-traffic "$CLOUD_RUN_SERVICE" "${target[@]}" \
+              --remove-tags "$tag" --quiet || echo "::warning::Could not remove the temporary revision tag: $tag"
+          }
+          trap remove_tag EXIT
+
+          gcloud run deploy "$CLOUD_RUN_SERVICE" "${target[@]}" \
+            --image "$image_digest" --no-traffic --tag "$tag" \
+            --update-labels "github-release-run=$GITHUB_RUN_NUMBER" --quiet
+
+          service="$(service_state)"
+          tagged_revision="$(jq -e --arg tag "$tag" 'first(.status.traffic[] | select(.tag == $tag))' <<< "$service")"
+          revision="$(jq -er '.revisionName' <<< "$tagged_revision")"
+          tagged_url="$(jq -er '.url' <<< "$tagged_revision")"
+
+          curl --fail --silent --show-error --max-time 30 "$tagged_url/" |
+            grep 'id="root"' > /dev/null
+          curl --fail --silent --show-error --max-time 30 "$tagged_url/api/v1/health" |
+            jq -e '.status == "ok" and .database == "ok"' > /dev/null
+          auth_status="$(curl --silent --show-error --max-time 30 --output /dev/null \
+            --write-out '%{http_code}' "$tagged_url/api/v1/me")"
+          if [[ "$auth_status" != 401 ]]; then
+            echo "::error::Expected HTTP 401 from the Clerk profile endpoint, received $auth_status."
+            exit 1
+          fi
+
+          service="$(service_state)"
+          if [[ "$(active_traffic <<< "$service")" != "$original_traffic" ]]; then
+            echo "::error::Production traffic changed while this release was running. Review it before promoting a revision."
+            exit 1
+          fi
+          gcloud run services update-traffic "$CLOUD_RUN_SERVICE" "${target[@]}" \
             --to-revisions "$revision=100" --quiet
 
-          url="$(gcloud run services describe "$CLOUD_RUN_SERVICE" \
-            --project "$GCP_PROJECT" --region "$GCP_REGION" --format='value(status.url)')"
+          url="$(jq -er '.status.url' <<< "$service")"
           printf '### Cloud Run release\n\n- Release: `%s`\n- Revision: `%s`\n- Image: `%s`\n- Service: %s\n' \
             "$GITHUB_REF_NAME" "$revision" "$image_digest" "$url" >> "$GITHUB_STEP_SUMMARY"
