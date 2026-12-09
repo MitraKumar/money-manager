@@ -38,7 +38,7 @@ func TestHealth(t *testing.T) {
 			mux := http.NewServeMux()
 			Register(mux, ping)
 			response := httptest.NewRecorder()
-			mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/v1/health", nil))
+			mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/health", nil))
 
 			var body struct{ Status, Database string }
 			if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {

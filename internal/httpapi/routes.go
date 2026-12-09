@@ -9,7 +9,7 @@ import (
 )
 
 func Register(mux *http.ServeMux, pingDatabase func(context.Context) error) {
-	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/health", func(w http.ResponseWriter, r *http.Request) {
 		status := "ok"
 		database := "not_configured"
 		code := http.StatusOK

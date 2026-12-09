@@ -28,7 +28,7 @@ class InlineContractResolver extends BaseResolver {
 
 function assertV1Servers(servers, context) {
   const urls = Array.isArray(servers) ? servers.map((server) => server?.url) : [];
-  assert.deepEqual(urls, ['/v1'], `${context} must use only the /v1 server`);
+  assert.deepEqual(urls, ['/api/v1'], `${context} must use only the /api/v1 server`);
 }
 
 function assertPathItemServers(item, context) {
@@ -55,8 +55,8 @@ async function checkContract(yaml) {
 
   assertV1Servers(parsed.servers, 'The API');
   for (const [path, item] of Object.entries(parsed.paths ?? {})) {
-    // OpenAPI appends paths to the server URL, so avoid silently producing /v1/v1.
-    assert.doesNotMatch(path, /^\/v1(?:\/|$)/, `Path ${path} must be relative to the /v1 server`);
+    // OpenAPI appends paths to the server URL, so avoid silently producing /api/v1/api/v1.
+    assert.doesNotMatch(path, /^(?:\/api)?\/v1(?:\/|$)/, `Path ${path} must be relative to the /api/v1 server`);
     assertPathItemServers(item, path);
   }
   for (const [name, item] of Object.entries(parsed.components?.pathItems ?? {})) {
@@ -79,23 +79,25 @@ test('rejects a version outside OpenAPI 3.1 and an invalid document structure', 
   await assert.rejects(checkContract(modifiedContract((api) => { delete api.info.title; })), /\[struct\].*title/);
 });
 
-test('rejects a changed or overridden /v1 prefix', async () => {
-  await assert.rejects(checkContract(modifiedContract((api) => { api.servers[0].url = '/v2'; })), /The API must use only the \/v1 server/);
+test('rejects a changed or overridden /api/v1 prefix', async () => {
+  for (const url of ['/v1', '/api/v2']) {
+    await assert.rejects(checkContract(modifiedContract((api) => { api.servers[0].url = url; })), /The API must use only the \/api\/v1 server/);
+  }
   await assert.rejects(checkContract(modifiedContract((api) => {
-    api.paths['/health'].get.servers = [{ url: '/v2' }];
-  })), /GET \/health must use only the \/v1 server/);
+    api.paths['/health'].get.servers = [{ url: '/api/v2' }];
+  })), /GET \/health must use only the \/api\/v1 server/);
   await assert.rejects(checkContract(modifiedContract((api) => {
-    api.paths['/v1/health'] = api.paths['/health'];
+    api.paths['/api/v1/health'] = api.paths['/health'];
     delete api.paths['/health'];
-  })), /Path \/v1\/health must be relative/);
+  })), /Path \/api\/v1\/health must be relative/);
 });
 
 test('rejects server overrides in a referenced path item', async () => {
   await assert.rejects(checkContract(modifiedContract((api) => {
     api.components.pathItems = { Health: api.paths['/health'] };
-    api.components.pathItems.Health.get.servers = [{ url: '/v2' }];
+    api.components.pathItems.Health.get.servers = [{ url: '/api/v2' }];
     api.paths['/health'] = { $ref: '#/components/pathItems/Health' };
-  })), /GET path item Health must use only the \/v1 server/);
+  })), /GET path item Health must use only the \/api\/v1 server/);
 });
 
 test('rejects a transfer request example that fails its JSON Schema condition', async () => {

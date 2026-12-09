@@ -7,7 +7,7 @@ info:
     the proposed first ledger slice. Except for health, Go verifies a Clerk
     bearer token and derives ledger ownership from the verified identity.
 servers:
-  - url: /v1
+  - url: /api/v1
 security:
   - clerkSession: []
 paths:

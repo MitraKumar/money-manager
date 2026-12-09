@@ -59,7 +59,7 @@ The first runtime-only execution, `money-manager-staging-db-check-4mc6g`, passed
 
 ### Connect a staging revision
 
-Mount a numbered version of the runtime secret as `DATABASE_URL` on a **staging** revision running as the staging identity. Go checks the configured database at `GET /v1/health`. It returns HTTP 200 with `"database":"ok"` on success or HTTP 503 with `"database":"unavailable"` on a failed check. Fixture previews can omit `DATABASE_URL` and receive HTTP 200 with `"database":"not_configured"`.
+Mount a numbered version of the runtime secret as `DATABASE_URL` on a **staging** revision running as the staging identity. Go checks the configured database at `GET /api/v1/health`. It returns HTTP 200 with `"database":"ok"` on success or HTTP 503 with `"database":"unavailable"` on a failed check. Fixture previews can omit `DATABASE_URL` and receive HTTP 200 with `"database":"not_configured"`.
 
 For a local check, load the environment file explicitly or supply `DATABASE_URL` to the Go process. The server does not read dotenv files directly. Use a direct connection and a separate migration identity for schema changes. Apply only checked-in, versioned migrations and record the version against the deployed revision. Favor additive migrations so the previous revision remains compatible during rollback. A Cloud Run traffic rollback does not undo schema changes. [Cloud Run secrets](https://docs.cloud.google.com/run/docs/configuring/services/secrets)
 
