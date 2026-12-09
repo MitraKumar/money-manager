@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -85,7 +86,7 @@ func TestCatalogHTTPAgainstPostgres(t *testing.T) {
 	categoryPath, tagPath := "/api/v1/categories", "/api/v1/tags"
 	create := func(path, who, body string) catalogFixtureRecord {
 		t.Helper()
-		got := decodeLedgerResponse[catalogFixtureRecord](t, call("POST", path, who, body, http.StatusCreated))
+		got := decodeCatalogResponse[catalogFixtureRecord](t, call("POST", path, who, body, http.StatusCreated))
 		if got.ID == "" || got.Archived {
 			t.Fatalf("new catalog record: %+v", got)
 		}
@@ -93,11 +94,11 @@ func TestCatalogHTTPAgainstPostgres(t *testing.T) {
 	}
 	edit := func(path, id, body string) catalogFixtureRecord {
 		t.Helper()
-		return decodeLedgerResponse[catalogFixtureRecord](t, call("PATCH", path+"/"+id, "first", body, http.StatusOK))
+		return decodeCatalogResponse[catalogFixtureRecord](t, call("PATCH", path+"/"+id, "first", body, http.StatusOK))
 	}
 	list := func(path, who string, want int) []catalogFixtureRecord {
 		t.Helper()
-		out := decodeLedgerResponse[struct {
+		out := decodeCatalogResponse[struct {
 			Items []catalogFixtureRecord `json:"items"`
 		}](t, call("GET", path, who, "", http.StatusOK)).Items
 		if out == nil || len(out) != want {
@@ -148,7 +149,7 @@ func TestCatalogHTTPAgainstPostgres(t *testing.T) {
 
 	// Old entries retain their category ID and existing retries remain valid
 	// after a category is moved and retired. New assignments must be active.
-	account := decodeLedgerResponse[catalogFixtureRecord](t, call("POST", "/api/v1/accounts", "first",
+	account := decodeCatalogResponse[catalogFixtureRecord](t, call("POST", "/api/v1/accounts", "first",
 		`{"name":"Cash","kind":"cash","openingBalanceMinor":0,"openingDate":"2026-12-01"}`,
 		http.StatusCreated, "11111111-1111-4111-8111-121111111111"))
 	var entryID, anotherID string
@@ -176,7 +177,7 @@ func TestCatalogHTTPAgainstPostgres(t *testing.T) {
 	call("POST", tx, "first", entry(anotherID, baby.ID), http.StatusNotFound)
 	call("POST", tx, "first", entry(entryID, baby.ID), http.StatusOK)
 
-	history := decodeLedgerResponse[struct {
+	history := decodeCatalogResponse[struct {
 		Items []struct {
 			ID         string `json:"id"`
 			CategoryID string `json:"categoryId"`
@@ -204,4 +205,13 @@ func TestCatalogHTTPAgainstPostgres(t *testing.T) {
 	if edit(tagPath, tag.ID, `{"archived":false}`).Archived {
 		t.Fatal("tag was not restored")
 	}
+}
+
+func decodeCatalogResponse[T any](t *testing.T, body []byte) T {
+	t.Helper()
+	var value T
+	if err := json.Unmarshal(body, &value); err != nil {
+		t.Fatalf("decode catalog response %q: %v", body, err)
+	}
+	return value
 }

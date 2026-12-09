@@ -479,71 +479,6 @@ components:
       type: string
       pattern: '^(0|[1-9][0-9]*)$'
       description: Exact nonnegative integer minor units encoded as base-10 text.
-    CurrentUser:
-      type: object
-      required: [onboardingComplete]
-      properties:
-        onboardingComplete: { type: boolean }
-        id: { $ref: '#/components/schemas/ID' }
-        displayName: { type: string }
-        email: { type: string, format: email }
-        currency: { $ref: '#/components/schemas/Currency' }
-        timezone: { type: string, example: Asia/Kolkata }
-      if:
-        properties:
-          onboardingComplete: { const: true }
-      then:
-        required: [id, currency, timezone]
-    NewAccount:
-      type: object
-      required: [name, kind, openingBalanceMinor, openingDate]
-      properties:
-        name: { type: string, minLength: 1 }
-        kind: { type: string, enum: [cash, bank, savings, investment, property, insurance, loan, overdraft, credit_card, debit_card] }
-        openingBalanceMinor: { $ref: '#/components/schemas/MinorAmount' }
-        openingDate: { type: string, format: date }
-    Account:
-      allOf:
-        - $ref: '#/components/schemas/NewAccount'
-        - type: object
-          required: [id, currency, balanceMinor, balanceAsOf]
-          properties:
-            id: { $ref: '#/components/schemas/ID' }
-            currency: { $ref: '#/components/schemas/Currency' }
-            balanceMinor: { $ref: '#/components/schemas/AggregateMinorAmount' }
-            balanceAsOf: { type: string, format: date }
-    NewTransaction:
-      type: object
-      required: [id, kind, accountId, amountMinor, occurredOn, description]
-      properties:
-        id: { $ref: '#/components/schemas/ID' }
-        kind: { type: string, enum: [income, expense, transfer] }
-        accountId: { $ref: '#/components/schemas/ID' }
-        destinationAccountId: { $ref: '#/components/schemas/ID' }
-        categoryId: { $ref: '#/components/schemas/ID' }
-        amountMinor:
-          $ref: '#/components/schemas/MinorAmount'
-          minimum: 1
-        occurredOn: { type: string, format: date }
-        description: { type: string, minLength: 1 }
-      if:
-        properties:
-          kind: { const: transfer }
-      then:
-        required: [destinationAccountId]
-        not:
-          required: [categoryId]
-      else:
-        not:
-          required: [destinationAccountId]
-    Transaction:
-      allOf:
-        - $ref: '#/components/schemas/NewTransaction'
-        - type: object
-          required: [currency, revision]
-          properties:
-            currency: { $ref: '#/components/schemas/Currency' }
-            revision: { type: integer, minimum: 1 }
     CategoryKind:
       type: string
       enum: [income, expense]
@@ -620,6 +555,71 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/Tag' }
+    CurrentUser:
+      type: object
+      required: [onboardingComplete]
+      properties:
+        onboardingComplete: { type: boolean }
+        id: { $ref: '#/components/schemas/ID' }
+        displayName: { type: string }
+        email: { type: string, format: email }
+        currency: { $ref: '#/components/schemas/Currency' }
+        timezone: { type: string, example: Asia/Kolkata }
+      if:
+        properties:
+          onboardingComplete: { const: true }
+      then:
+        required: [id, currency, timezone]
+    NewAccount:
+      type: object
+      required: [name, kind, openingBalanceMinor, openingDate]
+      properties:
+        name: { type: string, minLength: 1 }
+        kind: { type: string, enum: [cash, bank, savings, investment, property, insurance, loan, overdraft, credit_card, debit_card] }
+        openingBalanceMinor: { $ref: '#/components/schemas/MinorAmount' }
+        openingDate: { type: string, format: date }
+    Account:
+      allOf:
+        - $ref: '#/components/schemas/NewAccount'
+        - type: object
+          required: [id, currency, balanceMinor, balanceAsOf]
+          properties:
+            id: { $ref: '#/components/schemas/ID' }
+            currency: { $ref: '#/components/schemas/Currency' }
+            balanceMinor: { $ref: '#/components/schemas/AggregateMinorAmount' }
+            balanceAsOf: { type: string, format: date }
+    NewTransaction:
+      type: object
+      required: [id, kind, accountId, amountMinor, occurredOn, description]
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        kind: { type: string, enum: [income, expense, transfer] }
+        accountId: { $ref: '#/components/schemas/ID' }
+        destinationAccountId: { $ref: '#/components/schemas/ID' }
+        categoryId: { $ref: '#/components/schemas/ID' }
+        amountMinor:
+          $ref: '#/components/schemas/MinorAmount'
+          minimum: 1
+        occurredOn: { type: string, format: date }
+        description: { type: string, minLength: 1 }
+      if:
+        properties:
+          kind: { const: transfer }
+      then:
+        required: [destinationAccountId]
+        not:
+          required: [categoryId]
+      else:
+        not:
+          required: [destinationAccountId]
+    Transaction:
+      allOf:
+        - $ref: '#/components/schemas/NewTransaction'
+        - type: object
+          required: [currency, revision]
+          properties:
+            currency: { $ref: '#/components/schemas/Currency' }
+            revision: { type: integer, minimum: 1 }
     MonthlyReport:
       type: object
       required: [month, currency, incomeMinor, expenseMinor, netMinor]
