@@ -1,0 +1,6 @@
+# Official Goose release index (v3.30.2).
+FROM ghcr.io/pressly/goose:v3.30.2@sha256:2575c586049687ce1c9e394d9b2a85cfc2f25937449ede1a0b1542f8145d2e29
+ENV GOOSE_DRIVER=postgres GOOSE_MIGRATION_DIR=/migrations
+COPY migrations/*.sql /migrations/
+ENTRYPOINT ["/usr/local/bin/goose"]
+CMD ["up"]

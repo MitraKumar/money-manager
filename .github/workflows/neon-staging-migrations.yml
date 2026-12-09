@@ -1,0 +1,90 @@
+name: Migrate Neon staging
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: money-manager-neon-staging-migrations
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: neon-staging-migrations
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STAGING_PROJECT: money-manager-517117
+      STAGING_REGION: asia-south1
+      STAGING_JOB: money-manager-staging-migrate
+      STAGING_REPOSITORY: money-manager-staging-migrations
+      STAGING_RUNTIME: staging-migration-runtime@money-manager-517117.iam.gserviceaccount.com
+      STAGING_SECRET: money-manager-staging-migrate-db
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Build and validate the migration image
+        shell: bash
+        run: |
+          image="$STAGING_REGION-docker.pkg.dev/$STAGING_PROJECT/$STAGING_REPOSITORY/goose:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker build --platform linux/amd64 --file Dockerfile.migrations --tag "$image" .
+          docker run --rm --network=none "$image" validate
+          printf 'MIGRATION_IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: money-manager-517117
+          workload_identity_provider: ${{ vars.GCP_STAGING_MIGRATION_WIF_PROVIDER }}
+          service_account: staging-migration-deployer@money-manager-517117.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+
+      - name: Check the staging job, publish, and apply migrations
+        shell: bash
+        run: |
+          flags=(--project "$STAGING_PROJECT" --region "$STAGING_REGION" --quiet)
+
+          # Reject unexpected job settings without printing the job's environment.
+          if ! gcloud run jobs describe "$STAGING_JOB" "${flags[@]}" --format=json |
+            jq -e --arg runtime "$STAGING_RUNTIME" --arg secret "$STAGING_SECRET" '
+              .spec.template.spec as $execution |
+              $execution.template.spec as $task |
+              $task.containers[0] as $container |
+              ($execution.taskCount == 1) and ($execution.parallelism == 1) and
+              ($task.maxRetries == 0) and ($task.serviceAccountName == $runtime) and
+              ($task.containers | length == 1) and
+              (($container.command // []) | length == 0) and
+              (($container.args // []) | length == 0) and
+              ($container.env | length == 1) and
+              ($container.env[0] |
+                .name == "GOOSE_DBSTRING" and .value == null and
+                .valueFrom.secretKeyRef.name == $secret and
+                (.valueFrom.secretKeyRef.key | tostring | test("^[1-9][0-9]*$")))
+            ' > /dev/null; then
+            echo "::error::Unexpected staging job configuration. See docs/neon-staging-migrations.md."
+            exit 1
+          fi
+
+          gcloud auth configure-docker "$STAGING_REGION-docker.pkg.dev" --quiet
+          docker push "$MIGRATION_IMAGE"
+          image_repository="${MIGRATION_IMAGE%:*}"
+          image_digest="$(docker image inspect --format '{{json .RepoDigests}}' "$MIGRATION_IMAGE" |
+            jq --arg prefix "$image_repository@" -er 'first(.[] | select(startswith($prefix)))')"
+
+          current_main="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "$GITHUB_SHA" != "$current_main" ]]; then
+            echo "::error::Main advanced. Start a new workflow run against the current main."
+            exit 1
+          fi
+
+          gcloud run jobs update "$STAGING_JOB" "${flags[@]}" --image "$image_digest"
+          gcloud run jobs execute "$STAGING_JOB" "${flags[@]}" --wait
+          printf '### Neon staging migrations succeeded\n\n- Commit: `%s`\n- Image: `%s`\n' \
+            "$GITHUB_SHA" "$image_digest" >> "$GITHUB_STEP_SUMMARY"
