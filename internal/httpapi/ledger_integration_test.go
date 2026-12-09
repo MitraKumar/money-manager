@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +23,7 @@ import (
 type httpAccount struct {
 	ID           string `json:"id"`
 	Currency     string `json:"currency"`
-	BalanceMinor int64  `json:"balanceMinor"`
+	BalanceMinor string `json:"balanceMinor"`
 	BalanceAsOf  string `json:"balanceAsOf"`
 }
 
@@ -40,9 +41,9 @@ type httpPage struct {
 type httpReport struct {
 	Month        string `json:"month"`
 	Currency     string `json:"currency"`
-	IncomeMinor  int64  `json:"incomeMinor"`
-	ExpenseMinor int64  `json:"expenseMinor"`
-	NetMinor     int64  `json:"netMinor"`
+	IncomeMinor  string `json:"incomeMinor"`
+	ExpenseMinor string `json:"expenseMinor"`
+	NetMinor     string `json:"netMinor"`
 }
 
 func TestLedgerHTTPAgainstPostgres(t *testing.T) {
@@ -71,7 +72,7 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 	server := httptest.NewServer(mux)
 	defer server.Close()
 
-	send := func(method, path, token string, body any, status int) []byte {
+	send := func(method, path, token string, body any, status int, keys ...string) []byte {
 		t.Helper()
 		var raw []byte
 		if body != nil {
@@ -93,6 +94,9 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 		if body != nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
+		for _, key := range keys {
+			req.Header.Add("Idempotency-Key", key)
+		}
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
 		}
@@ -112,31 +116,35 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 		return data
 	}
 
+	newKey := func() string {
+		t.Helper()
+		var key string
+		if err := pool.QueryRow(ctx, "SELECT gen_random_uuid()::text").Scan(&key); err != nil {
+			t.Fatal(err)
+		}
+		return key
+	}
 	account := func(token, name string, opening int64) httpAccount {
 		t.Helper()
 		a := decodeLedgerResponse[httpAccount](t, send(http.MethodPost, "/api/v1/accounts", token, map[string]any{
 			"name": name, "kind": "bank", "openingBalanceMinor": opening, "openingDate": "2026-12-01",
-		}, http.StatusCreated))
-		if a.ID == "" || a.Currency != "INR" || a.BalanceAsOf != "2026-12-09" || a.BalanceMinor != opening {
+		}, http.StatusCreated, newKey()))
+		if a.ID == "" || a.Currency != "INR" || a.BalanceAsOf != "2026-12-09" || a.BalanceMinor != strconv.FormatInt(opening, 10) {
 			t.Fatalf("opened account = %+v", a)
 		}
 		return a
 	}
-	balance := func(id string, want int64) {
+	balance := func(token, id, want string) {
 		t.Helper()
-		r := send(http.MethodGet, "/api/v1/accounts/"+id, "fixture-one", nil, http.StatusOK)
+		r := send(http.MethodGet, "/api/v1/accounts/"+id, token, nil, http.StatusOK)
 		a := decodeLedgerResponse[httpAccount](t, r)
 		if a.BalanceMinor != want || a.BalanceAsOf != "2026-12-09" {
-			t.Fatalf("account balance = %+v; want %d on ledger date", a, want)
+			t.Fatalf("account balance = %+v; want %s on ledger date", a, want)
 		}
 	}
 	entry := func(kind, account, date string, amount int64) map[string]any {
 		t.Helper()
-		var id string
-		if err := pool.QueryRow(ctx, "SELECT gen_random_uuid()::text").Scan(&id); err != nil {
-			t.Fatal(err)
-		}
-		return map[string]any{"id": id, "kind": kind, "accountId": account, "amountMinor": amount, "occurredOn": date, "description": "HTTP fixture"}
+		return map[string]any{"id": newKey(), "kind": kind, "accountId": account, "amountMinor": amount, "occurredOn": date, "description": "HTTP fixture"}
 	}
 	report := func(owner, month string, want httpReport) {
 		t.Helper()
@@ -167,18 +175,18 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 	transfer["destinationAccountId"] = savings.ID
 	send(http.MethodPost, entries, "fixture-one", income, http.StatusCreated)
 	send(http.MethodPost, entries, "fixture-one", expense, http.StatusCreated)
-	balance(checking.ID, 140000)
+	balance("fixture-one", checking.ID, "140000")
 	firstReceipt := send(http.MethodPost, entries, "fixture-one", transfer, http.StatusCreated)
-	balance(checking.ID, 110000)
-	balance(savings.ID, 30000)
+	balance("fixture-one", checking.ID, "110000")
+	balance("fixture-one", savings.ID, "30000")
 	retryReceipt := send(http.MethodPost, entries, "fixture-one", transfer, http.StatusOK)
 	if !bytes.Equal(firstReceipt, retryReceipt) {
 		t.Fatal("the retry did not return the original creation receipt")
 	}
 	transfer["amountMinor"] = 31000
 	checkError(send(http.MethodPost, entries, "fixture-one", transfer, http.StatusConflict), "transaction_conflict")
-	balance(checking.ID, 110000)
-	balance(savings.ID, 30000)
+	balance("fixture-one", checking.ID, "110000")
+	balance("fixture-one", savings.ID, "30000")
 
 	dateFilter := url.Values{"accountId": {savings.ID}, "from": {"2026-12-09"}, "to": {"2026-12-09"}}
 	page := decodeLedgerResponse[httpPage](t, send(http.MethodGet, entries+"?"+dateFilter.Encode(), "fixture-one", nil, http.StatusOK))
@@ -225,13 +233,17 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	send(http.MethodPost, entries, "fixture-one", entry("income", checking.ID, "2027-01-01", 9999), http.StatusCreated)
-	report("fixture-one", "2026-12", httpReport{Month: "2026-12", Currency: "INR", IncomeMinor: 50000, ExpenseMinor: 10000, NetMinor: 40000})
-	report("fixture-one", "2026-11", httpReport{Month: "2026-11", Currency: "INR"})
-	report("fixture-two", "2026-12", httpReport{Month: "2026-12", Currency: "INR"})
-	balance(checking.ID, 110000)
+	report("fixture-one", "2026-12", httpReport{Month: "2026-12", Currency: "INR", IncomeMinor: "50000", ExpenseMinor: "10000", NetMinor: "40000"})
+	report("fixture-one", "2026-11", httpReport{Month: "2026-11", Currency: "INR", IncomeMinor: "0", ExpenseMinor: "0", NetMinor: "0"})
+	report("fixture-two", "2026-12", httpReport{Month: "2026-12", Currency: "INR", IncomeMinor: "0", ExpenseMinor: "0", NetMinor: "0"})
+	balance("fixture-one", checking.ID, "110000")
 
 	for _, bad := range []string{
 		entries + "?limit=0",
+		entries + "?acountId=ignored",
+		entries + "?month=2026-12",
+		"/api/v1/reports/monthly?month=2026-12&limit=1",
+		"/api/v1/reports/monthly?month=2026-12&unknown=1",
 		entries + "?limit=1&limit=2",
 		entries + "?cursor=bad",
 		entries + "?from=2026-12-09&to=2026-12-08",
@@ -246,6 +258,43 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 	} {
 		checkError(send(http.MethodPost, "/api/v1/accounts", "fixture-one", invalid, http.StatusBadRequest), "invalid_request")
 	}
+	// Replay the same creation independently for two owners.
+	const accounts = "/api/v1/accounts"
+	accountBody := map[string]any{
+		"name": "Retry fixture", "kind": "bank", "openingBalanceMinor": 7, "openingDate": "2026-12-01",
+	}
+	key := newKey()
+	for _, keys := range [][]string{nil, {"not-a-uuid"}, {key, key}} {
+		checkError(send(http.MethodPost, accounts, "fixture-one", accountBody, http.StatusBadRequest, keys...), "invalid_request")
+	}
+	created := decodeLedgerResponse[httpAccount](t, send(http.MethodPost, accounts, "fixture-one", accountBody, http.StatusCreated, key))
+	replayed := decodeLedgerResponse[httpAccount](t, send(http.MethodPost, accounts, "fixture-one", accountBody, http.StatusOK, strings.ToUpper(key)))
+	otherCreation := decodeLedgerResponse[httpAccount](t, send(http.MethodPost, accounts, "fixture-two", accountBody, http.StatusCreated, key))
+	if created.ID == "" || created != replayed || created.ID == otherCreation.ID {
+		t.Fatalf("unexpected create/replay/cross-owner responses: %v / %v / %v", created, replayed, otherCreation)
+	}
+	accountBody["name"] = "Changed request"
+	checkError(send(http.MethodPost, accounts, "fixture-one", accountBody, http.StatusConflict, key), "account_creation_conflict")
+
+	// Entries remain numeric and individually valid; even the unsafe-for-JS
+	// odd totals must be returned exactly as signed decimal strings.
+	positive := account("fixture-two", "Large positive", ledger.MaxMinorAmount)
+	negative := account("fixture-two", "Large negative", -ledger.MaxMinorAmount)
+	for _, row := range []map[string]any{
+		entry("income", positive.ID, "2026-12-09", ledger.MaxMinorAmount),
+		entry("income", positive.ID, "2026-12-09", 2),
+		entry("expense", negative.ID, "2026-12-09", ledger.MaxMinorAmount),
+		entry("expense", negative.ID, "2026-12-09", 4),
+	} {
+		send(http.MethodPost, entries, "fixture-two", row, http.StatusCreated)
+	}
+	balance("fixture-two", positive.ID, "18014398509481984")
+	balance("fixture-two", negative.ID, "-18014398509481986")
+	report("fixture-two", "2026-12", httpReport{
+		Month: "2026-12", Currency: "INR", IncomeMinor: "9007199254740993",
+		ExpenseMinor: "9007199254740995", NetMinor: "-2",
+	})
+
 	transfer["destinationAccountId"] = nil
 	checkError(send(http.MethodPost, entries, "fixture-one", transfer, http.StatusBadRequest), "invalid_request")
 	checkError(send(http.MethodGet, entries, "", nil, http.StatusUnauthorized), "unauthenticated")

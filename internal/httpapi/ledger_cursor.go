@@ -7,18 +7,22 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/MitraKumar/money-manager/internal/ledger"
 )
 
-func ledgerQuery(r *http.Request) (url.Values, error) {
+func ledgerQuery(r *http.Request, allowed ...string) (url.Values, error) {
 	values, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
 		return nil, &ledger.ValidationError{Field: "query", Message: "invalid query parameters"}
 	}
-	for _, key := range []string{"accountId", "from", "to", "limit", "cursor", "month"} {
-		if items, supplied := values[key]; supplied && (len(items) != 1 || items[0] == "") {
+	for key, items := range values {
+		if !slices.Contains(allowed, key) {
+			return nil, &ledger.ValidationError{Field: "query", Message: "contains an unsupported parameter"}
+		}
+		if len(items) != 1 || items[0] == "" {
 			return nil, &ledger.ValidationError{Field: key, Message: "must be supplied once and not empty"}
 		}
 	}

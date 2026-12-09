@@ -9,9 +9,9 @@ import (
 type MonthlyReport struct {
 	Month        string
 	Currency     string
-	IncomeMinor  int64
-	ExpenseMinor int64
-	NetMinor     int64
+	IncomeMinor  string
+	ExpenseMinor string
+	NetMinor     string
 }
 
 type MonthlyReader interface {

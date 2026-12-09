@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -25,19 +26,23 @@ func TestLedgerAgainstPostgres(t *testing.T) {
 	})
 	account := func(owner, name, date string, opening int64) ledger.Account {
 		t.Helper()
-		a, err := service.CreateAccount(ctx, owner, ledger.AccountInput{
+		var key string
+		if err := pool.QueryRow(ctx, "SELECT gen_random_uuid()::text").Scan(&key); err != nil {
+			t.Fatal(err)
+		}
+		created, err := service.CreateAccount(ctx, owner, key, ledger.AccountInput{
 			Name: name, Kind: "bank", OpeningDate: date, OpeningBalanceMinor: opening,
 		})
-		if err != nil || a.ID == "" || a.BalanceAsOf != "2026-12-09" || a.Currency != "INR" {
-			t.Fatalf("create account = %+v, %v", a, err)
+		if err != nil || !created.Created || created.Account.ID == "" || created.Account.BalanceAsOf != "2026-12-09" || created.Account.Currency != "INR" {
+			t.Fatalf("create account = %+v, %v", created, err)
 		}
-		return a
+		return created.Account
 	}
 	balance := func(owner, id string, want int64) {
 		t.Helper()
 		a, err := service.Account(ctx, owner, id)
-		if err != nil || a.BalanceMinor != want || a.BalanceAsOf != "2026-12-09" {
-			t.Fatalf("balance = %d on %q, %v; want %d on 2026-12-09", a.BalanceMinor, a.BalanceAsOf, err, want)
+		if err != nil || a.BalanceMinor != strconv.FormatInt(want, 10) || a.BalanceAsOf != "2026-12-09" {
+			t.Fatalf("balance = %s on %q, %v; want %d on 2026-12-09", a.BalanceMinor, a.BalanceAsOf, err, want)
 		}
 	}
 	id := func() string {
@@ -67,8 +72,8 @@ func TestLedgerAgainstPostgres(t *testing.T) {
 	savings := account(first, "Savings", "2026-12-05", 0)
 	foreign := account(second, "Other owner's account", "2026-12-01", -150)
 	future := account(first, "Future account", "2026-12-10", 2000)
-	if checking.BalanceMinor != 100000 || foreign.BalanceMinor != -150 || future.BalanceMinor != 0 {
-		t.Fatalf("incorrect opening balances: %d, %d, %d", checking.BalanceMinor, foreign.BalanceMinor, future.BalanceMinor)
+	if checking.BalanceMinor != "100000" || foreign.BalanceMinor != "-150" || future.BalanceMinor != "0" {
+		t.Fatalf("incorrect opening balances: %s, %s, %s", checking.BalanceMinor, foreign.BalanceMinor, future.BalanceMinor)
 	}
 	balance(first, future.ID, 0)
 
@@ -196,11 +201,69 @@ func TestLedgerAgainstPostgres(t *testing.T) {
 		balance(second, foreign.ID, -125)
 	}
 
-	{ // An unrepresentable balance must not silently round or overflow.
-		a := account(second, "Limit test", "2026-12-01", ledger.MaxMinorAmount)
-		create(second, newEntry("income", a.ID, 1))
-		if _, err := service.Account(ctx, second, a.ID); !errors.Is(err, ledger.ErrBalanceOutOfRange) {
-			t.Fatalf("balance past safe exact range error = %v", err)
+	// Postgres SUM(bigint) must stay exact even beyond a Go int64. We seed
+	// valid independent transactions in one statement to keep the test fast.
+	a := account(second, "Limit test", "2026-12-01", ledger.MaxMinorAmount)
+	if _, err := pool.Exec(ctx, `INSERT INTO transactions
+		(id, user_id, kind, account_id, amount_minor, occurred_on, description)
+		SELECT gen_random_uuid(), $1::text::uuid, 'income', $2::text::uuid, $3, '2026-12-09', 'range fixture'
+		FROM generate_series(1, 1025)`, second, a.ID, ledger.MaxMinorAmount); err != nil {
+		t.Fatal(err)
+	}
+	got, err := service.Account(ctx, second, a.ID)
+	if err != nil || got.BalanceMinor != "9241386435364256766" {
+		t.Fatalf("balance beyond int64 = %q, %v", got.BalanceMinor, err)
+	}
+}
+
+func TestAccountCreationRetryAgainstPostgres(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	owner := testdb.Owner(ctx, t, pool)
+	store := postgres.NewLedgerStore(pool)
+	service := ledger.NewService(store, nil)
+	input := ledger.AccountInput{Name: "Retry", Kind: "bank", OpeningDate: "2026-12-01"}
+	const key = "8ddd5e73-7ddf-46d1-8100-e7aa37763923"
+	type answer struct {
+		result ledger.AccountCreation
+		err    error
+	}
+	const workers = 8
+	start := make(chan struct{})
+	answers := make(chan answer, workers)
+	for range workers {
+		go func() {
+			<-start
+			res, err := service.CreateAccount(ctx, owner, key, input)
+			answers <- answer{res, err}
+		}()
+	}
+	close(start)
+	id, inserted := "", 0
+	for range workers {
+		a := <-answers
+		if a.err != nil || a.result.Account.ID == "" {
+			t.Fatalf("create or retry: %+v, %v", a.result, a.err)
 		}
+		if id != "" && a.result.Account.ID != id {
+			t.Fatalf("retry returned different account ID: %s != %s", a.result.Account.ID, id)
+		}
+		id = a.result.Account.ID
+		if a.result.Created {
+			inserted++
+		}
+	}
+	var count int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM accounts WHERE user_id=$1::text::uuid", owner).Scan(&count); err != nil || inserted != 1 || count != 1 {
+		t.Fatalf("created replies=%d, accounts=%d, error=%v", inserted, count, err)
+	}
+	// A later account rename must not change which original payload replays.
+	if _, err := pool.Exec(ctx, "UPDATE accounts SET name='Renamed' WHERE id=$1::text::uuid", id); err != nil {
+		t.Fatal(err)
+	}
+	got, err := service.CreateAccount(ctx, owner, key, input)
+	if err != nil || got.Created || got.Account.ID != id || got.Account.Name != "Renamed" {
+		t.Fatalf("replay of original request after rename = %+v, %v", got, err)
 	}
 }

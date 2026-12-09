@@ -8,9 +8,9 @@ import (
 )
 
 var (
-	ErrNotFound          = errors.New("ledger record not found")
-	ErrConflict          = errors.New("transaction ID conflicts with an existing request")
-	ErrBalanceOutOfRange = errors.New("balance exceeds the supported minor-unit range")
+	ErrNotFound                = errors.New("ledger record not found")
+	ErrConflict                = errors.New("transaction ID conflicts with an existing request")
+	ErrAccountCreationConflict = errors.New("account creation key conflicts with an existing request")
 )
 
 // Account is an owner-scoped account and its exact balance on the accounting date.
@@ -18,8 +18,14 @@ type Account struct {
 	ID string
 	AccountInput
 	Currency     string
-	BalanceMinor int64
+	BalanceMinor string // exact decimal integer; may exceed the entry amount range
 	BalanceAsOf  string
+}
+
+// AccountCreation reports whether a key created a new account or replayed it.
+type AccountCreation struct {
+	Account Account
+	Created bool
 }
 
 // Transaction is a confirmed ledger entry.
@@ -58,7 +64,7 @@ type Creation struct {
 // Store requires a verified, internal owner ID on every operation. Transport
 // adapters must derive that ID from an authenticated principal, never request data.
 type Store interface {
-	CreateAccount(context.Context, string, AccountInput, time.Time) (Account, error)
+	CreateAccount(context.Context, string, string, AccountInput, time.Time) (AccountCreation, error)
 	Account(context.Context, string, string, time.Time) (Account, error)
 	CreateTransaction(context.Context, string, TransactionInput) (Creation, error)
 	List(context.Context, string, ListQuery) (Page, error)
@@ -76,14 +82,17 @@ func NewService(store Store, now func() time.Time) *Service {
 	return &Service{store: store, now: now}
 }
 
-func (s *Service) CreateAccount(ctx context.Context, ownerID string, input AccountInput) (Account, error) {
+func (s *Service) CreateAccount(ctx context.Context, ownerID, key string, input AccountInput) (AccountCreation, error) {
 	if !validUUID(ownerID) {
-		return Account{}, ErrNotFound
+		return AccountCreation{}, ErrNotFound
+	}
+	if !validUUID(key) {
+		return AccountCreation{}, &ValidationError{"Idempotency-Key", "must be a UUID"}
 	}
 	if err := input.Validate(); err != nil {
-		return Account{}, err
+		return AccountCreation{}, err
 	}
-	return s.store.CreateAccount(ctx, strings.ToLower(ownerID), input, s.now())
+	return s.store.CreateAccount(ctx, strings.ToLower(ownerID), strings.ToLower(key), input, s.now())
 }
 
 func (s *Service) Account(ctx context.Context, ownerID, id string) (Account, error) {

@@ -89,6 +89,16 @@ paths:
     post:
       operationId: createAccount
       summary: Create a ledger account
+      description: >
+        Send a new Idempotency-Key for each distinct account creation. Repeating
+        the same key and fields returns the current snapshot of the same account.
+        Reusing the key with different fields returns a conflict. Keys are scoped
+        to the signed-in ledger owner.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { $ref: '#/components/schemas/ID' }
       requestBody:
         required: true
         content:
@@ -96,6 +106,11 @@ paths:
             schema: { $ref: '#/components/schemas/NewAccount' }
             example: { name: Checking, kind: bank, openingBalanceMinor: 100000, openingDate: '2026-12-01' }
       responses:
+        '200':
+          description: The existing account from an earlier request using this key.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
         '201':
           description: Account created.
           content:
@@ -104,6 +119,12 @@ paths:
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '409':
+          description: Account creation key conflicts with an earlier request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
   /accounts/{id}:
     get:
       operationId: getAccount
@@ -123,6 +144,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/OnboardingRequired' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
   /transactions:
     post:
       operationId: createTransaction
@@ -165,13 +187,14 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
     get:
       operationId: listTransactions
       summary: List confirmed transactions newest first
       description: >
         Sort by occurredOn descending, then ID descending. An account filter
         includes incoming and outgoing transfers. Date bounds are inclusive.
-        A cursor may only be reused with the same filters.
+        A cursor may only be reused with the same filters. Unsupported query parameters are rejected.
       parameters:
         - name: accountId
           in: query
@@ -205,6 +228,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/OnboardingRequired' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
   /reports/monthly:
     get:
       operationId: getMonthlyReport
@@ -212,6 +236,7 @@ paths:
       description: >
         Use calendar dates in the ledger timezone. Exclude transfers, opening
         balances, and deleted transactions. Return zero totals for an empty month.
+        Only the month query parameter is supported.
       parameters:
         - name: month
           in: query
@@ -223,10 +248,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/MonthlyReport' }
-              example: { month: '2026-12', currency: INR, incomeMinor: 50000, expenseMinor: 10000, netMinor: 40000 }
+              example: { month: '2026-12', currency: INR, incomeMinor: '50000', expenseMinor: '10000', netMinor: '40000' }
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
 components:
   securitySchemes:
     clerkSession:
@@ -258,6 +284,16 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { code: not_found, message: Record not found. }
+    LedgerUnavailable:
+      description: The ledger request could not complete within its deadline.
+      headers:
+        X-Request-ID:
+          description: Server-generated ID for finding the failure in logs.
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: service_unavailable, message: The ledger request timed out. Try again. }
   schemas:
     ID:
       type: string
@@ -274,6 +310,14 @@ components:
       minimum: -9007199254740991
       maximum: 9007199254740991
       description: Integer minor units restricted to JavaScript's safe integer range.
+    AggregateMinorAmount:
+      type: string
+      pattern: '^(0|-?[1-9][0-9]*)$'
+      description: Exact integer minor units encoded as base-10 text, without the size limit of a single entry.
+    NonNegativeAggregateMinorAmount:
+      type: string
+      pattern: '^(0|[1-9][0-9]*)$'
+      description: Exact nonnegative integer minor units encoded as base-10 text.
     CurrentUser:
       type: object
       required: [onboardingComplete]
@@ -305,7 +349,7 @@ components:
           properties:
             id: { $ref: '#/components/schemas/ID' }
             currency: { $ref: '#/components/schemas/Currency' }
-            balanceMinor: { $ref: '#/components/schemas/MinorAmount' }
+            balanceMinor: { $ref: '#/components/schemas/AggregateMinorAmount' }
             balanceAsOf: { type: string, format: date }
     NewTransaction:
       type: object
@@ -345,9 +389,9 @@ components:
       properties:
         month: { $ref: '#/components/schemas/Month' }
         currency: { $ref: '#/components/schemas/Currency' }
-        incomeMinor: { $ref: '#/components/schemas/MinorAmount', minimum: 0 }
-        expenseMinor: { $ref: '#/components/schemas/MinorAmount', minimum: 0 }
-        netMinor: { $ref: '#/components/schemas/MinorAmount' }
+        incomeMinor: { $ref: '#/components/schemas/NonNegativeAggregateMinorAmount' }
+        expenseMinor: { $ref: '#/components/schemas/NonNegativeAggregateMinorAmount' }
+        netMinor: { $ref: '#/components/schemas/AggregateMinorAmount' }
     Error:
       type: object
       required: [code, message]
