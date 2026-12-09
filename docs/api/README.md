@@ -1,10 +1,12 @@
 # MVP API contract
 
-The [OpenAPI contract](openapi.yaml) uses the root prefix `/api/v1`. The server
-currently serves health and the sample web app. The Go ledger handlers can be
-registered with a verified owner resolver and are exercised against Postgres
-by the HTTP integration test. Clerk-backed registration and onboarding are
-tracked in [#17](https://github.com/MitraKumar/money-manager/issues/17).
+The [OpenAPI contract](openapi.yaml) uses the root prefix `/api/v1`. Configure Clerk and Postgres to enable onboarding and the ledger routes.
+
+## Clerk onboarding
+
+Apply the Postgres migrations and set `DATABASE_URL` for the Go server. Set `CLERK_ISSUER` to the exact HTTPS Clerk issuer, `CLERK_ALLOWED_ORIGINS` to a space-separated list of exact browser origins, and `CLERK_PUBLIC_KEY_PEM` to the instance’s PEM verification public key. Update the server configuration when Clerk rotates that key. Set the matching `VITE_CLERK_PUBLISHABLE_KEY` for the browser build.
+
+With a Clerk browser bearer token, `GET /api/v1/me` returns `{"onboardingComplete":false}` before first-run setup. Send `PUT /api/v1/onboarding` with `{"currency":"INR","timezone":"Asia/Kolkata"}` to create the ledger profile. Retrying the same preferences returns the same profile ID. Trying different preferences after onboarding returns `409`. The other ledger routes return `403` until onboarding is complete.
 
 ## Review in Swagger UI
 
@@ -73,10 +75,10 @@ database](../local-postgres.md#verify-ledger-persistence), then run:
 
 ```sh
 MONEY_MANAGER_TEST_DATABASE_URL='postgres://money_manager:money_manager_local@127.0.0.1:5434/money_manager?sslmode=disable' \
-  go test -count=1 ./internal/httpapi -run '^TestLedgerHTTPAgainstPostgres$'
+  go test -count=1 ./internal/httpapi -run '^Test(Ledger|Profile)HTTPAgainstPostgres$'
 ```
 
-The test seeds two INR owners in Asia/Kolkata and injects their identities
-only in the test server. No Clerk or Neon credentials are used. The ledger
-checks run end to end over HTTP; the `/me` step remains part of Clerk
-onboarding (#17).
+The ledger test seeds two INR owners in Asia/Kolkata and injects their identities
+in the test server. The profile test signs synthetic Clerk tokens locally and
+persists onboarding preferences in the disposable database. Both tests run
+without Clerk or Neon credentials.

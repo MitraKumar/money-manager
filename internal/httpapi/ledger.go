@@ -325,6 +325,8 @@ func (h ledgerHandler) ledgerError(w http.ResponseWriter, r *http.Request, err e
 		status, code, message = http.StatusForbidden, "onboarding_required", "Choose a ledger currency and timezone."
 	case errors.Is(err, ledger.ErrNotFound):
 		status, code, message = http.StatusNotFound, "not_found", "Record not found."
+	case errors.Is(err, ledger.ErrOnboardingConflict):
+		status, code, message = http.StatusConflict, "onboarding_conflict", "Onboarding already completed with different preferences."
 	case errors.Is(err, ledger.ErrAccountCreationConflict):
 		status, code, message = http.StatusConflict, "account_creation_conflict", "That account creation key conflicts with a previous request."
 	case errors.Is(err, ledger.ErrConflict):
