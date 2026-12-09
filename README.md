@@ -24,9 +24,9 @@ A signed-in browser calls `GET /v1/me` and submits setup to `PUT /v1/onboarding`
 
 ## Local Postgres
 
-Run `docker compose up -d --wait postgres`, then `docker compose run --rm -T migrate up`.
+Run `docker compose up -d --wait postgres`, then `docker compose run --rm -T migrate up` to apply the Goose migrations.
 See the [local Postgres guide](docs/local-postgres.md) for the development connection,
-schema verification, and reset commands. No Neon credentials are needed.
+migration status, and reset commands. No Neon credentials are needed.
 
 ## Deploy
 

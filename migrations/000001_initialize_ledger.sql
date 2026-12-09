@@ -1,5 +1,4 @@
-BEGIN;
-
+-- +goose Up
 CREATE TYPE transaction_kind AS ENUM ('income', 'expense', 'transfer');
 
 CREATE TABLE users (
@@ -74,4 +73,9 @@ CREATE INDEX transactions_user_date_id_idx ON transactions (user_id, occurred_on
 CREATE INDEX transactions_user_account_date_idx ON transactions (user_id, account_id, occurred_on);
 CREATE INDEX transactions_user_destination_date_idx ON transactions (user_id, destination_account_id, occurred_on);
 
-COMMIT;
+-- +goose Down
+DROP TABLE transactions;
+DROP TABLE categories;
+DROP TABLE accounts;
+DROP TABLE users;
+DROP TYPE transaction_kind;
