@@ -38,7 +38,8 @@ const createAccount = `
 	)
 	SELECT a.id::text, a.name, a.kind, a.opening_balance_minor, to_char(a.opening_date, 'YYYY-MM-DD'),
 		o.currency_code, to_char(o.as_of, 'YYYY-MM-DD'),
-		(CASE WHEN a.opening_date > o.as_of THEN 0 ELSE a.opening_balance_minor END)::text
+		(CASE WHEN a.opening_date > o.as_of THEN 0 ELSE a.opening_balance_minor END)::text,
+		a.hidden, (a.archived_at IS NOT NULL), a.exclude_from_totals, a.sort_order
 	FROM created a JOIN owner o ON a.user_id = o.id`
 
 func (s *LedgerStore) CreateAccount(ctx context.Context, ownerID, key string, in ledger.AccountInput, now time.Time) (ledger.AccountCreation, error) {
@@ -83,28 +84,6 @@ func (s *LedgerStore) CreateAccount(ctx context.Context, ownerID, key string, in
 	return ledger.AccountCreation{Account: account}, err
 }
 
-const readAccount = `
-	WITH owned_account AS (
-		SELECT a.*, u.currency_code, ($3::timestamptz AT TIME ZONE u.timezone)::date AS as_of
-		FROM accounts a JOIN users u ON a.user_id = u.id
-		WHERE a.user_id = $1::text::uuid AND a.id = $2::text::uuid
-	)
-	SELECT a.id::text, a.name, a.kind, a.opening_balance_minor, to_char(a.opening_date, 'YYYY-MM-DD'),
-		a.currency_code, to_char(a.as_of, 'YYYY-MM-DD'),
-		(CASE WHEN a.opening_date > a.as_of THEN 0 ELSE a.opening_balance_minor + COALESCE((
-			SELECT SUM(CASE WHEN t.kind = 'income' OR t.destination_account_id = a.id
-				THEN t.amount_minor ELSE -t.amount_minor END)
-			FROM transactions t
-			WHERE t.user_id = a.user_id AND t.deleted_at IS NULL
-				AND (t.account_id = a.id OR t.destination_account_id = a.id)
-				AND t.occurred_on BETWEEN a.opening_date AND a.as_of
-		), 0) END)::text
-	FROM owned_account a`
-
-func (s *LedgerStore) Account(ctx context.Context, ownerID, id string, now time.Time) (ledger.Account, error) {
-	return scanAccount(s.pool.QueryRow(ctx, readAccount, ownerID, id, now))
-}
-
 type scanner interface {
 	Scan(...any) error
 }
@@ -112,7 +91,8 @@ type scanner interface {
 func scanAccount(r scanner) (ledger.Account, error) {
 	var a ledger.Account
 	err := r.Scan(&a.ID, &a.Name, &a.Kind, &a.OpeningBalanceMinor, &a.OpeningDate,
-		&a.Currency, &a.BalanceAsOf, &a.BalanceMinor)
+		&a.Currency, &a.BalanceAsOf, &a.BalanceMinor,
+		&a.Hidden, &a.Archived, &a.ExcludeFromTotals, &a.SortOrder)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ledger.Account{}, ledger.ErrNotFound
 	}
