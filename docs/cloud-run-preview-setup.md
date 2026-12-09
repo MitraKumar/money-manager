@@ -1,6 +1,6 @@
 # Cloud Run previews for pull requests
 
-The [PR preview workflow](../.github/workflows/pr-preview.yml) runs `make check` when a PR targeting `main` opens, reopens, or receives commits. After checks pass, same-repository PRs deploy a tagged revision to a dedicated Cloud Run service. Fork PRs run checks with read-only permissions. Closing a same-repository PR, including merging it, removes its tag. The production service is outside this workflow.
+The [PR preview workflow](../.github/workflows/pr-preview.yml) runs `make check` when a PR targeting `main` opens, reopens, or receives commits. After checks pass, same-repository PRs deploy a tagged revision to a dedicated Cloud Run service, unless every changed path is under the repository's root `docs/` directory. Docs-only PRs still run `make check`; a move between `docs/` and any other directory still deploys a preview. Fork PRs run checks with read-only permissions. Closing a same-repository PR, including merging it, still checks for and removes any existing preview tag. The production service is outside this workflow.
 
 ## Set up previews in the existing Google Cloud project
 
@@ -43,6 +43,7 @@ Set the optional repository Actions variable `VITE_CLERK_PUBLISHABLE_KEY` to the
 2. Open the tagged URL and confirm the visible change. Check that `/v1/health` returns `{"status":"ok"}` and that the preview service's default URL still serves its baseline.
 3. Push a second change. Confirm the same tag points to the latest revision and the PR comment is updated. Runs for the same PR are serialized, and an obsolete head is skipped before deployment.
 4. Close or merge the PR. Confirm the cleanup job succeeds and Cloud Run no longer lists the tag.
+5. Open a new same-repository PR that changes only a file in `docs/`. Confirm `check` succeeds and `preview` is skipped. Add a change outside `docs/` and confirm the next run deploys a preview.
 
 ## Improvements after the pilot
 
