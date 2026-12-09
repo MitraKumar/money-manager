@@ -66,4 +66,37 @@ Plan database migrations so the previous application revision can still run afte
 
 ## CI/CD and pull request deployments
 
-The repository has a [Cloud Run PR preview workflow](cloud-run-preview-setup.md) that builds tagged previews on request for same-repository PRs targeting `main` and removes the tag when the PR closes. Configure the preview project and GitHub identity before enabling deploys. Automated production releases remain planned.
+The repository has a [Cloud Run PR preview workflow](cloud-run-preview-setup.md) that builds tagged previews on request for same-repository PRs targeting `main` and removes the tag when the PR closes. Configure the preview project and GitHub identity before enabling preview deploys.
+
+## Deploy a GitHub release
+
+The [Cloud Run release workflow](../.github/workflows/cloud-run-release.yml) runs when a stable GitHub release is published. Create the release from a tag on a commit in `main` that includes this workflow. The workflow tests and builds the tagged commit, pushes the image to Artifact Registry, and deploys its immutable digest. After Cloud Run accepts the new revision, the workflow routes all production traffic to it and records the revision and URL in the run summary. Drafts, prereleases, and tag pushes alone do not deploy. [GitHub release events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
+
+### Configure production once
+
+Create the production Cloud Run service and Docker repository in Artifact Registry. Enable the Cloud Run, Artifact Registry, IAM Service Account Credentials, and Security Token Service APIs. Configure the service's runtime identity, invocation policy, database connection, and Clerk verification settings before the first automated deployment. Apply any required database migrations separately before publishing a release.
+
+Create a dedicated production deployment service account and a GitHub Workload Identity Federation provider. Use `https://token.actions.githubusercontent.com` as the issuer and map `google.subject=assertion.sub` and `attribute.repository_id=assertion.repository_id`. Set the provider condition below, replacing `REPOSITORY_ID` with the repository's numeric ID. Get the ID with `gh api repos/MitraKumar/money-manager --jq .id`.
+
+```text
+assertion.repository_id == 'REPOSITORY_ID' &&
+assertion.event_name == 'release' &&
+assertion.environment == 'production' &&
+assertion.workflow_ref.startsWith('MitraKumar/money-manager/.github/workflows/cloud-run-release.yml@refs/tags/')
+```
+
+Grant `roles/iam.workloadIdentityUser` on the deployer to `principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/attribute.repository_id/REPOSITORY_ID`. The deployer needs `roles/artifactregistry.writer` on the release repository, `roles/run.developer` on the production service, and `roles/iam.serviceAccountUser` on the service's runtime account. [Google Cloud GitHub federation setup](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines#github-actions) · [Cloud Run deployment permissions](https://cloud.google.com/run/docs/deploying#required-roles)
+
+Create a GitHub environment named `production` and add these environment variables.
+
+| Variable | Value |
+| --- | --- |
+| `GCP_RELEASE_PROJECT` | Production Google Cloud project ID |
+| `GCP_RELEASE_REGION` | Region of the Cloud Run service and release repository |
+| `GCP_RELEASE_SERVICE` | Existing production Cloud Run service name |
+| `GCP_RELEASE_REPOSITORY` | Docker repository name in Artifact Registry |
+| `GCP_RELEASE_WORKLOAD_IDENTITY_PROVIDER` | Full resource name of the production federation provider |
+| `GCP_RELEASE_DEPLOYER` | Production deployment service account email |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Production Clerk publishable key for the frontend build, if Clerk is enabled |
+
+Keep application secrets in Cloud Run and Secret Manager. After publishing the first release, check **Actions → Deploy release to Cloud Run**, then follow [Verify the release](#verify-the-release). To roll back, move traffic to the previous revision using the command above. Rerunning a release deploys that release's tagged commit again.
