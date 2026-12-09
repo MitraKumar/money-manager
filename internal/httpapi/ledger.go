@@ -1,0 +1,311 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"strconv"
+
+	"github.com/MitraKumar/money-manager/internal/ledger"
+	"github.com/MitraKumar/money-manager/internal/reporting"
+)
+
+// ErrLedgerOnboardingRequired indicates that the caller has authenticated but
+// does not yet have an internal ledger owner.
+var ErrLedgerOnboardingRequired = errors.New("ledger onboarding required")
+
+// ResolveLedgerOwner must authenticate the request and return the verified
+// internal ledger owner. An owner ID supplied by the client is never trusted.
+type ResolveLedgerOwner func(*http.Request) (string, error)
+
+type LedgerUseCases interface {
+	CreateAccount(context.Context, string, ledger.AccountInput) (ledger.Account, error)
+	Account(context.Context, string, string) (ledger.Account, error)
+	CreateTransaction(context.Context, string, ledger.TransactionInput) (ledger.Creation, error)
+	List(context.Context, string, ledger.ListQuery) (ledger.Page, error)
+}
+
+// RegisterLedger leaves production authentication and owner lookup to its caller.
+func RegisterLedger(mux *http.ServeMux, useCases LedgerUseCases, reports reporting.MonthlyReader, resolve ResolveLedgerOwner) {
+	h := ledgerHandler{useCases: useCases, reports: reports, resolve: resolve}
+	mux.HandleFunc("POST /api/v1/accounts", h.authenticated(h.createAccount))
+	mux.HandleFunc("GET /api/v1/accounts/{id}", h.authenticated(h.getAccount))
+	mux.HandleFunc("POST /api/v1/transactions", h.authenticated(h.createEntry))
+	mux.HandleFunc("GET /api/v1/transactions", h.authenticated(h.listEntries))
+	mux.HandleFunc("GET /api/v1/reports/monthly", h.authenticated(h.monthly))
+}
+
+type ledgerHandler struct {
+	useCases LedgerUseCases
+	reports  reporting.MonthlyReader
+	resolve  ResolveLedgerOwner
+}
+
+func (h ledgerHandler) authenticated(next func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if h.resolve == nil {
+			ledgerError(w, ErrUnauthenticated)
+			return
+		}
+		owner, err := h.resolve(r)
+		if err != nil {
+			ledgerError(w, err)
+			return
+		}
+		if owner == "" {
+			ledgerError(w, ErrUnauthenticated)
+			return
+		}
+		next(w, r, owner)
+	}
+}
+
+type accountRequest struct {
+	Name                string `json:"name"`
+	Kind                string `json:"kind"`
+	OpeningBalanceMinor *int64 `json:"openingBalanceMinor"`
+	OpeningDate         string `json:"openingDate"`
+}
+
+type accountResponse struct {
+	ID                  string `json:"id"`
+	Name                string `json:"name"`
+	Kind                string `json:"kind"`
+	OpeningBalanceMinor int64  `json:"openingBalanceMinor"`
+	OpeningDate         string `json:"openingDate"`
+	Currency            string `json:"currency"`
+	BalanceMinor        int64  `json:"balanceMinor"`
+	BalanceAsOf         string `json:"balanceAsOf"`
+}
+
+func accountJSON(a ledger.Account) accountResponse {
+	return accountResponse{
+		ID: a.ID, Name: a.Name, Kind: a.Kind, OpeningBalanceMinor: a.OpeningBalanceMinor,
+		OpeningDate: a.OpeningDate, Currency: a.Currency, BalanceMinor: a.BalanceMinor, BalanceAsOf: a.BalanceAsOf,
+	}
+}
+
+func (h ledgerHandler) createAccount(w http.ResponseWriter, r *http.Request, owner string) {
+	var input accountRequest
+	if !readLedgerJSON(w, r, &input) {
+		return
+	}
+	if input.OpeningBalanceMinor == nil {
+		ledgerError(w, &ledger.ValidationError{Field: "openingBalanceMinor", Message: "must be supplied in integer minor units"})
+		return
+	}
+	account, err := h.useCases.CreateAccount(r.Context(), owner, ledger.AccountInput{
+		Name: input.Name, Kind: input.Kind, OpeningBalanceMinor: *input.OpeningBalanceMinor, OpeningDate: input.OpeningDate,
+	})
+	if errors.Is(err, ledger.ErrNotFound) {
+		err = ErrLedgerOnboardingRequired
+	}
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	ledgerJSON(w, http.StatusCreated, accountJSON(account))
+}
+
+func (h ledgerHandler) getAccount(w http.ResponseWriter, r *http.Request, owner string) {
+	account, err := h.useCases.Account(r.Context(), owner, r.PathValue("id"))
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	ledgerJSON(w, http.StatusOK, accountJSON(account))
+}
+
+type entryRequest struct {
+	ID                   string          `json:"id"`
+	Kind                 string          `json:"kind"`
+	AccountID            string          `json:"accountId"`
+	DestinationAccountID json.RawMessage `json:"destinationAccountId"`
+	CategoryID           json.RawMessage `json:"categoryId"`
+	AmountMinor          *int64          `json:"amountMinor"`
+	OccurredOn           string          `json:"occurredOn"`
+	Description          string          `json:"description"`
+}
+
+type entryResponse struct {
+	ID                   string  `json:"id"`
+	Kind                 string  `json:"kind"`
+	AccountID            string  `json:"accountId"`
+	DestinationAccountID *string `json:"destinationAccountId,omitempty"`
+	CategoryID           *string `json:"categoryId,omitempty"`
+	AmountMinor          int64   `json:"amountMinor"`
+	OccurredOn           string  `json:"occurredOn"`
+	Description          string  `json:"description"`
+	Currency             string  `json:"currency"`
+	Revision             int     `json:"revision"`
+}
+
+func entryJSON(t ledger.Transaction) entryResponse {
+	return entryResponse{
+		ID: t.ID, Kind: t.Kind, AccountID: t.AccountID, DestinationAccountID: t.DestinationAccountID,
+		CategoryID: t.CategoryID, AmountMinor: t.AmountMinor, OccurredOn: t.OccurredOn,
+		Description: t.Description, Currency: t.Currency, Revision: t.Revision,
+	}
+}
+
+func requestID(raw json.RawMessage, field string) (*string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	var id *string
+	if err := json.Unmarshal(raw, &id); err != nil || id == nil {
+		return nil, &ledger.ValidationError{Field: field, Message: "must be a UUID if supplied"}
+	}
+	return id, nil
+}
+
+func (h ledgerHandler) createEntry(w http.ResponseWriter, r *http.Request, owner string) {
+	var input entryRequest
+	if !readLedgerJSON(w, r, &input) {
+		return
+	}
+	if input.AmountMinor == nil {
+		ledgerError(w, &ledger.ValidationError{Field: "amountMinor", Message: "must be supplied in integer minor units"})
+		return
+	}
+	destination, err := requestID(input.DestinationAccountID, "destinationAccountId")
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	category, err := requestID(input.CategoryID, "categoryId")
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	result, err := h.useCases.CreateTransaction(r.Context(), owner, ledger.TransactionInput{
+		ID: input.ID, Kind: input.Kind, AccountID: input.AccountID, DestinationAccountID: destination,
+		CategoryID: category, AmountMinor: *input.AmountMinor, OccurredOn: input.OccurredOn, Description: input.Description,
+	})
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	status := http.StatusOK
+	if result.Created {
+		status = http.StatusCreated
+	}
+	ledgerJSON(w, status, entryJSON(result.Entry))
+}
+
+func (h ledgerHandler) listEntries(w http.ResponseWriter, r *http.Request, owner string) {
+	values, err := ledgerQuery(r)
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	query := ledger.ListQuery{
+		AccountID: values.Get("accountId"), From: values.Get("from"), To: values.Get("to"),
+	}
+	if values.Has("limit") {
+		query.Limit, err = strconv.Atoi(values.Get("limit"))
+		if err != nil || query.Limit < 1 || query.Limit > 100 {
+			ledgerError(w, &ledger.ValidationError{Field: "limit", Message: "must be between 1 and 100"})
+			return
+		}
+	}
+	if values.Has("cursor") {
+		query.After, err = readListCursor(owner, query, values.Get("cursor"))
+		if err != nil {
+			ledgerError(w, err)
+			return
+		}
+	}
+	page, err := h.useCases.List(r.Context(), owner, query)
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	out := struct {
+		Items      []entryResponse `json:"items"`
+		NextCursor string          `json:"nextCursor,omitempty"`
+	}{Items: make([]entryResponse, 0, len(page.Items))}
+	for _, item := range page.Items {
+		out.Items = append(out.Items, entryJSON(item))
+	}
+	if page.Next != nil {
+		out.NextCursor = makeListCursor(owner, query, *page.Next)
+	}
+	ledgerJSON(w, http.StatusOK, out)
+}
+
+func (h ledgerHandler) monthly(w http.ResponseWriter, r *http.Request, owner string) {
+	values, err := ledgerQuery(r)
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	month := values.Get("month")
+	if !reporting.ValidMonth(month) {
+		ledgerError(w, &ledger.ValidationError{Field: "month", Message: "must be a valid YYYY-MM month"})
+		return
+	}
+	report, err := h.reports.Monthly(r.Context(), owner, month)
+	if errors.Is(err, ledger.ErrNotFound) {
+		err = ErrLedgerOnboardingRequired
+	}
+	if err != nil {
+		ledgerError(w, err)
+		return
+	}
+	ledgerJSON(w, http.StatusOK, monthlyResponse(report))
+}
+
+type monthlyResponse struct {
+	Month        string `json:"month"`
+	Currency     string `json:"currency"`
+	IncomeMinor  int64  `json:"incomeMinor"`
+	ExpenseMinor int64  `json:"expenseMinor"`
+	NetMinor     int64  `json:"netMinor"`
+}
+
+func readLedgerJSON(w http.ResponseWriter, r *http.Request, input any) bool {
+	typ, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if err != nil || typ != "application/json" {
+		ledgerError(w, &ledger.ValidationError{Field: "body", Message: "must be application/json"})
+		return false
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(input); err != nil || decoder.Decode(new(any)) != io.EOF {
+		ledgerError(w, &ledger.ValidationError{Field: "body", Message: "must contain one valid JSON request"})
+		return false
+	}
+	return true
+}
+
+func ledgerJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+func ledgerError(w http.ResponseWriter, err error) {
+	var invalid *ledger.ValidationError
+	status, code, message := http.StatusInternalServerError, "internal_error", "Could not complete the ledger request."
+	switch {
+	case errors.Is(err, ErrUnauthenticated):
+		status, code, message = http.StatusUnauthorized, "unauthenticated", "Sign in to continue."
+	case errors.Is(err, ErrLedgerOnboardingRequired):
+		status, code, message = http.StatusForbidden, "onboarding_required", "Choose a ledger currency and timezone."
+	case errors.Is(err, ledger.ErrNotFound):
+		status, code, message = http.StatusNotFound, "not_found", "Record not found."
+	case errors.Is(err, ledger.ErrConflict):
+		status, code, message = http.StatusConflict, "transaction_conflict", "That transaction ID conflicts with a previous request."
+	case errors.As(err, &invalid):
+		status, code, message = http.StatusBadRequest, "invalid_request", invalid.Error()
+	}
+	ledgerJSON(w, status, struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}{Code: code, Message: message})
+}

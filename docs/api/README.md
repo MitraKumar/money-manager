@@ -1,6 +1,10 @@
 # MVP API contract
 
-The [OpenAPI contract](openapi.yaml) uses the root prefix `/api/v1`. The scaffold serves `GET /api/v1/health`. The other operations are the first planned ledger API slice. Seed a test user with INR and the Asia/Kolkata timezone for the ledger integration test. This avoids coupling the ledger test to the Clerk signup UI.
+The [OpenAPI contract](openapi.yaml) uses the root prefix `/api/v1`. The server
+currently serves health and the sample web app. The Go ledger handlers can be
+registered with a verified owner resolver and are exercised against Postgres
+by the HTTP integration test. Clerk-backed registration and onboarding are
+tracked in [#17](https://github.com/MitraKumar/money-manager/issues/17).
 
 ## Review in Swagger UI
 
@@ -45,4 +49,16 @@ Use dates in December 2026 and amounts in paise. Send a verified user identity t
 | Try another user's account | Read or move funds using the first user's account ID as the second user | Returns 404 and exposes no account details. |
 | Omit authentication | Call a protected route without a token | Returns 401. |
 
-Run the implemented health route check with `go test ./internal/httpapi`. The ledger scenario is the acceptance test to implement against Go HTTP handlers and disposable Postgres when those handlers are built.
+Run the health and HTTP unit checks with `go test ./internal/httpapi`. To
+exercise the ledger scenario, start and migrate the [separate disposable
+database](../local-postgres.md#verify-ledger-persistence), then run:
+
+```sh
+MONEY_MANAGER_TEST_DATABASE_URL='postgres://money_manager:money_manager_local@127.0.0.1:5434/money_manager?sslmode=disable' \
+  go test -count=1 ./internal/httpapi -run '^TestLedgerHTTPAgainstPostgres$'
+```
+
+The test seeds two INR owners in Asia/Kolkata and injects their identities
+only in the test server. No Clerk or Neon credentials are used. The ledger
+checks run end to end over HTTP; the `/me` step remains part of Clerk
+onboarding (#17).

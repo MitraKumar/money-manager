@@ -3,9 +3,9 @@ info:
   title: Money Manager MVP API
   version: 0.1.0
   description: >
-    The health route is available in the scaffold. The remaining routes define
-    the proposed first ledger slice. Except for health, Go verifies a Clerk
-    bearer token and derives ledger ownership from the verified identity.
+    Health is available in the application. Ledger handlers are exercised
+    with a verified owner resolver in integration tests. The deployed ledger
+    routes require Clerk session verification and onboarding to be wired.
 servers:
   - url: /api/v1
 security:

@@ -3,8 +3,6 @@ package postgres_test
 import (
 	"context"
 	"errors"
-	"net/url"
-	"os"
 	"sort"
 	"strings"
 	"sync"
@@ -13,63 +11,14 @@ import (
 
 	"github.com/MitraKumar/money-manager/internal/ledger"
 	"github.com/MitraKumar/money-manager/internal/postgres"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/MitraKumar/money-manager/internal/testdb"
 )
 
 func TestLedgerAgainstPostgres(t *testing.T) {
-	dsn := os.Getenv("MONEY_MANAGER_TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set MONEY_MANAGER_TEST_DATABASE_URL for the disposable Postgres ledger test")
-	}
-	u, err := url.Parse(dsn)
-	if err != nil || u.User == nil {
-		t.Fatal("test database URL is invalid")
-	}
-	password, hasPassword := u.User.Password()
-	if (u.Scheme != "postgres" && u.Scheme != "postgresql") ||
-		(u.Hostname() != "127.0.0.1" && u.Hostname() != "::1") ||
-		u.User.Username() != "money_manager" || !hasPassword || password != "money_manager_local" ||
-		u.Path != "/money_manager" || u.RawQuery != "sslmode=disable" {
-		t.Fatal("use only the documented disposable loopback Postgres credentials")
-	}
+	pool := testdb.Open(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatalf("configure disposable database: %v", err)
-	}
-	t.Cleanup(pool.Close)
-	if err := pool.Ping(ctx); err != nil {
-		t.Fatalf("connect to disposable database: %v", err)
-	}
-	owner := func() string {
-		t.Helper()
-		var id string
-		err := pool.QueryRow(ctx, `INSERT INTO users
-			(id, identity_issuer, identity_subject, currency_code, timezone)
-			VALUES (gen_random_uuid(), 'ledger-test', gen_random_uuid()::text, 'INR', 'Asia/Kolkata')
-			RETURNING id::text`).Scan(&id)
-		if err != nil {
-			t.Fatalf("seed disposable owner after applying Goose migrations: %v", err)
-		}
-		t.Cleanup(func() {
-			cleanup, done := context.WithTimeout(context.Background(), 5*time.Second)
-			defer done()
-			for _, stmt := range []string{
-				"DELETE FROM transactions WHERE user_id=$1::text::uuid",
-				"DELETE FROM categories WHERE user_id=$1::text::uuid",
-				"DELETE FROM accounts WHERE user_id=$1::text::uuid",
-				"DELETE FROM users WHERE id=$1::text::uuid",
-			} {
-				if _, err := pool.Exec(cleanup, stmt, id); err != nil {
-					t.Errorf("remove synthetic ledger rows: %v", err)
-				}
-			}
-		})
-		return id
-	}
-
-	first, second := owner(), owner()
+	first, second := testdb.Owner(ctx, t, pool), testdb.Owner(ctx, t, pool)
 	service := ledger.NewService(postgres.NewLedgerStore(pool), func() time.Time {
 		// The UTC instant is already December 9 in the owners' ledger timezone.
 		return time.Date(2026, 12, 8, 20, 0, 0, 0, time.UTC)
