@@ -108,6 +108,7 @@ jobs:
           gcloud run deploy "$PREVIEW_SERVICE" \
             --project "$PREVIEW_PROJECT" --region "$PREVIEW_REGION" \
             --image "$image_digest" --no-traffic --tag "$PREVIEW_TAG" \
+            --update-env-vars MONEY_MANAGER_MCP_SAMPLE=true \
             --min-instances 0 --max-instances 1 --quiet
 
           preview_url="$(gcloud run services describe "$PREVIEW_SERVICE" \
@@ -116,12 +117,13 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$preview_url/" > /dev/null
           curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 "$preview_url/v1/health" |
             jq -e '.status == "ok"' > /dev/null
+          bash scripts/smoke-mcp-sample.sh "$preview_url/mcp"
 
           {
             printf '%s\n\n' '<!-- cloud-run-pr-preview -->'
             printf 'Preview: %s\n\n' "$preview_url"
             printf 'PR head: `%s`\n\n' "$HEAD_SHA"
-            printf 'The PR merge build passed `make check` and the preview HTTP smoke checks.\n'
+            printf 'The PR merge build passed `make check` and the preview HTTP and sample MCP smoke checks.\n'
           } > "$RUNNER_TEMP/pr-preview-comment.md"
           comments="repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments"
           comment_id="$(gh api --paginate "$comments" \

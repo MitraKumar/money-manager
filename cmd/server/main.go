@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/MitraKumar/money-manager/internal/httpapi"
+	"github.com/MitraKumar/money-manager/internal/mcp"
 	"github.com/MitraKumar/money-manager/internal/webassets"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -37,6 +38,7 @@ func run() error {
 
 	mux := http.NewServeMux()
 	httpapi.Register(mux, pingDatabase)
+	mcp.RegisterSample(mux, os.Getenv("MONEY_MANAGER_MCP_SAMPLE") == "true")
 	if err := webassets.Register(mux); err != nil {
 		return err
 	}
