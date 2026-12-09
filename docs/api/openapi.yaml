@@ -277,6 +277,9 @@ components:
           example: { code: invalid_request, message: Amount must be greater than zero. }
     Unauthenticated:
       description: The Clerk session token is missing, invalid, or expired.
+      headers:
+        WWW-Authenticate:
+          schema: { const: Bearer }
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -313,6 +316,7 @@ components:
     Currency:
       type: string
       pattern: '^[A-Z]{3}$'
+      description: Supported ISO 4217 currency code.
     MinorAmount:
       type: integer
       format: int64

@@ -89,12 +89,16 @@ func testProfileRoutes(t *testing.T, store ledger.ProfileStore, subject string) 
 		profile                         profileResponse
 	}{
 		{"missing token", "GET", "/me", "", "", 401, profileResponse{}},
+		{"ledger missing token", "GET", "/accounts/example", "", "", 401, profileResponse{}},
+		{"ledger expired token", "GET", "/accounts/example", expired, "", 401, profileResponse{}},
 		{"expired token", "PUT", "/onboarding", expired, preferences, 401, profileResponse{}},
 		{"new owner", "GET", "/me", owner, "", 200, profileResponse{}},
 		{"ledger requires onboarding", "GET", "/accounts/example", owner, "", 403, profileResponse{}},
 		{"forged owner field", "PUT", "/onboarding", owner, `{"currency":"INR","timezone":"UTC","user_id":"other_owner"}`, 400, profileResponse{}},
 		{"invalid time zone", "PUT", "/onboarding", owner, `{"currency":"INR","timezone":"Local"}`, 400, profileResponse{}},
 		{"invalid currency", "PUT", "/onboarding", owner, `{"currency":"inr","timezone":"UTC"}`, 400, profileResponse{}},
+		{"unsupported currency", "PUT", "/onboarding", owner, `{"currency":"ZZZ","timezone":"UTC"}`, 400, profileResponse{}},
+		{"no currency", "PUT", "/onboarding", owner, `{"currency":"XXX","timezone":"UTC"}`, 400, profileResponse{}},
 		{"complete", "PUT", "/onboarding", owner, preferences, 200, ownerProfile},
 		{"retry", "PUT", "/onboarding", owner, preferences, 200, ownerProfile},
 		{"changed preference", "PUT", "/onboarding", owner, `{"currency":"USD","timezone":"UTC"}`, 409, profileResponse{}},
@@ -114,6 +118,9 @@ func testProfileRoutes(t *testing.T, store ledger.ProfileStore, subject string) 
 			mux.ServeHTTP(rec, req)
 			if rec.Code != tc.status || rec.Header().Get("Cache-Control") != "no-store" {
 				t.Fatalf("status = %d, headers = %v, body = %s", rec.Code, rec.Header(), rec.Body.String())
+			}
+			if tc.status == http.StatusUnauthorized && rec.Header().Get("WWW-Authenticate") != "Bearer" {
+				t.Fatal("missing Bearer authentication challenge")
 			}
 			if tc.status == http.StatusOK {
 				var got profileResponse

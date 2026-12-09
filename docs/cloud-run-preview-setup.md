@@ -41,7 +41,7 @@ The script sets the following Actions variables. WIF exchanges a short-lived Git
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | Full provider resource name |
 | `GCP_PREVIEW_DEPLOYER` | Preview deployer service account email |
 
-Set the optional repository Actions variable `VITE_CLERK_PUBLISHABLE_KEY` to the Clerk development publishable key (`pk_test_…`) to enable sign-in in preview builds. The Docker build passes it to Vite. Without it, the sample ledger remains available for fixture reviews. The server-side Clerk key is runtime-only, and live onboarding depends on the endpoints tracked in [issue #17](https://github.com/MitraKumar/money-manager/issues/17).
+Leave `VITE_CLERK_PUBLISHABLE_KEY` unset for the standard fixture preview. Setting it exposes the Clerk sign-in screens in the frontend. Completing sign-in and loading a ledger profile also requires Clerk runtime verification settings and a migrated Postgres database, which the fixture preview workflow does not provision. See the [Clerk onboarding setup](api/README.md#clerk-onboarding) for environments that support the full flow.
 
 [GitHub Actions authentication](https://github.com/google-github-actions/auth)
 

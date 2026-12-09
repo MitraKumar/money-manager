@@ -49,7 +49,6 @@ func profileHandler(verifier *ClerkSessionVerifier, profiles *ledger.Profiles, c
 
 		identity, err := verifier.VerifyRequest(r)
 		if err != nil {
-			w.Header().Set("WWW-Authenticate", "Bearer")
 			h.ledgerError(w, r, err)
 			return
 		}

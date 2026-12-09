@@ -320,6 +320,7 @@ func (h ledgerHandler) ledgerError(w http.ResponseWriter, r *http.Request, err e
 	status, code, message := http.StatusInternalServerError, "internal_error", "Could not complete the ledger request."
 	switch {
 	case errors.Is(err, ErrUnauthenticated):
+		w.Header().Set("WWW-Authenticate", "Bearer")
 		status, code, message = http.StatusUnauthorized, "unauthenticated", "Sign in to continue."
 	case errors.Is(err, ErrLedgerOnboardingRequired):
 		status, code, message = http.StatusForbidden, "onboarding_required", "Choose a ledger currency and timezone."
