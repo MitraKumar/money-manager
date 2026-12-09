@@ -22,11 +22,6 @@ Set `VITE_CLERK_PUBLISHABLE_KEY` to your Clerk development instance's publishabl
 
 A signed-in browser calls `GET /v1/me` and submits setup to `PUT /v1/onboarding`. These endpoints are specified in the OpenAPI contract and tracked in [issue #17](https://github.com/MitraKumar/money-manager/issues/17). Builds without the publishable key serve the sample ledger for fixture reviews. [Browser authentication ADR](docs/adrs/adr-0003-clerk-browser-authentication.md)
 
-## Sample MCP transport
-
-See the [sample MCP guide](docs/mcp-sample.md) for the opt-in Streamable HTTP
-fixture and connection check. It cannot read or write any ledger.
-
 ## Deploy
 
 ```sh
@@ -38,3 +33,8 @@ The default Cloud Run service name is `money-manager`. Set `SERVICE` to override
 ## Current scope
 
 The scaffold includes the Vite frontend, Go server, health endpoint, and single-container build. Clerk, Neon persistence, ledger workflows, and MCP are tracked in the [feature tracker](docs/web-feature-tracker.md). See the [API review guide](docs/api/README.md) and the [application structure guide](docs/architecture/application-structure.md) for package boundaries.
+
+## Sample MCP transport
+
+See the [sample MCP guide](docs/mcp-sample.md) for the opt-in Streamable HTTP
+fixture and connection check. It cannot read or write any ledger.
