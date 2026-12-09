@@ -1,0 +1,111 @@
+name: Deploy release to Cloud Run
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the release commit is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "::error::The release tag must point to a commit in main's history."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make check
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    concurrency:
+      group: cloud-run-production-release
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_PROJECT: ${{ vars.GCP_RELEASE_PROJECT }}
+      GCP_REGION: ${{ vars.GCP_RELEASE_REGION }}
+      CLOUD_RUN_SERVICE: ${{ vars.GCP_RELEASE_SERVICE }}
+      ARTIFACT_REPOSITORY: ${{ vars.GCP_RELEASE_REPOSITORY }}
+    steps:
+      - name: Validate production configuration
+        env:
+          PROVIDER: ${{ vars.GCP_RELEASE_WORKLOAD_IDENTITY_PROVIDER }}
+          DEPLOYER: ${{ vars.GCP_RELEASE_DEPLOYER }}
+        run: |
+          for name in GCP_PROJECT GCP_REGION CLOUD_RUN_SERVICE ARTIFACT_REPOSITORY PROVIDER DEPLOYER; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing production configuration: $name. See docs/cloud-run-deployment-guide.md."
+              exit 1
+            fi
+          done
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Build the release image
+        env:
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+        run: |
+          registry="$GCP_REGION-docker.pkg.dev"
+          image="$registry/$GCP_PROJECT/$ARTIFACT_REPOSITORY/app:$GITHUB_SHA"
+          docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY --tag "$image" .
+          printf 'RELEASE_REGISTRY=%s\nRELEASE_IMAGE=%s\n' "$registry" "$image" >> "$GITHUB_ENV"
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_RELEASE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_RELEASE_DEPLOYER }}
+          project_id: ${{ vars.GCP_RELEASE_PROJECT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Deploy the image digest and route production traffic
+        run: |
+          gcloud run services describe "$CLOUD_RUN_SERVICE" \
+            --project "$GCP_PROJECT" --region "$GCP_REGION" --format='value(metadata.name)'
+          gcloud auth configure-docker "$RELEASE_REGISTRY" --quiet
+          docker push "$RELEASE_IMAGE"
+          image_digest="$(docker image inspect --format '{{json .RepoDigests}}' "$RELEASE_IMAGE" |
+            jq --arg prefix "${RELEASE_IMAGE%:*}@" -er 'first(.[] | select(startswith($prefix)))')"
+
+          revision="$(gcloud run deploy "$CLOUD_RUN_SERVICE" \
+            --project "$GCP_PROJECT" --region "$GCP_REGION" \
+            --image "$image_digest" --no-traffic --quiet \
+            --format='value(status.latestCreatedRevisionName)')"
+          gcloud run services update-traffic "$CLOUD_RUN_SERVICE" \
+            --project "$GCP_PROJECT" --region "$GCP_REGION" \
+            --to-revisions "$revision=100" --quiet
+
+          url="$(gcloud run services describe "$CLOUD_RUN_SERVICE" \
+            --project "$GCP_PROJECT" --region "$GCP_REGION" --format='value(status.url)')"
+          printf '### Cloud Run release\n\n- Release: `%s`\n- Revision: `%s`\n- Image: `%s`\n- Service: %s\n' \
+            "$GITHUB_REF_NAME" "$revision" "$image_digest" "$url" >> "$GITHUB_STEP_SUMMARY"
