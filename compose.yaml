@@ -29,17 +29,15 @@ services:
       - postgres-data:/var/lib/postgresql/data
 
   migrate:
-    image: migrate/migrate:v4.20.1
+    image: ghcr.io/pressly/goose:v3.30.2
     profiles: ["tools"]
     depends_on:
       postgres:
         condition: service_healthy
-    entrypoint:
-      - migrate
-      - -path
-      - /migrations
-      - -database
-      - postgres://money_manager:money_manager_local@postgres:5432/money_manager?sslmode=disable
+    environment:
+      GOOSE_DRIVER: postgres
+      GOOSE_DBSTRING: postgres://money_manager:money_manager_local@postgres:5432/money_manager?sslmode=disable
+      GOOSE_MIGRATION_DIR: /migrations
     volumes:
       - ./migrations:/migrations:ro
 
