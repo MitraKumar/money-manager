@@ -28,6 +28,8 @@ type ResolveLedgerOwner func(*http.Request) (string, error)
 type LedgerUseCases interface {
 	CreateAccount(context.Context, string, string, ledger.AccountInput) (ledger.AccountCreation, error)
 	Account(context.Context, string, string) (ledger.Account, error)
+	ListAccounts(context.Context, string, ledger.AccountListQuery) (ledger.AccountList, error)
+	UpdateAccount(context.Context, string, string, ledger.AccountUpdate) (ledger.Account, error)
 	CreateTransaction(context.Context, string, ledger.TransactionInput) (ledger.Creation, error)
 	List(context.Context, string, ledger.ListQuery) (ledger.Page, error)
 }
@@ -41,6 +43,9 @@ func RegisterLedger(mux *http.ServeMux, useCases LedgerUseCases, reports reporti
 }
 
 func registerLedger(mux *http.ServeMux, h ledgerHandler) {
+	mux.HandleFunc("GET /api/v1/accounts", h.authenticated(h.listAccounts))
+	mux.HandleFunc("PATCH /api/v1/accounts/{id}", h.authenticated(h.updateAccount))
+	mux.HandleFunc("GET /api/v1/accounts/{id}/activity", h.authenticated(h.accountActivity))
 	mux.HandleFunc("POST /api/v1/accounts", h.authenticated(h.createAccount))
 	mux.HandleFunc("GET /api/v1/accounts/{id}", h.authenticated(h.getAccount))
 	mux.HandleFunc("POST /api/v1/transactions", h.authenticated(h.createEntry))
@@ -97,12 +102,17 @@ type accountResponse struct {
 	Currency            string `json:"currency"`
 	BalanceMinor        string `json:"balanceMinor"`
 	BalanceAsOf         string `json:"balanceAsOf"`
+	Hidden              bool   `json:"hidden"`
+	Archived            bool   `json:"archived"`
+	ExcludeFromTotals   bool   `json:"excludeFromTotals"`
+	SortOrder           int32  `json:"sortOrder"`
 }
 
 func accountJSON(a ledger.Account) accountResponse {
 	return accountResponse{
 		ID: a.ID, Name: a.Name, Kind: a.Kind, OpeningBalanceMinor: a.OpeningBalanceMinor,
 		OpeningDate: a.OpeningDate, Currency: a.Currency, BalanceMinor: a.BalanceMinor, BalanceAsOf: a.BalanceAsOf,
+		Hidden: a.Hidden, Archived: a.Archived, ExcludeFromTotals: a.ExcludeFromTotals, SortOrder: a.SortOrder,
 	}
 }
 
@@ -224,14 +234,23 @@ func (h ledgerHandler) createEntry(w http.ResponseWriter, r *http.Request, owner
 }
 
 func (h ledgerHandler) listEntries(w http.ResponseWriter, r *http.Request, owner string) {
-	values, err := ledgerQuery(r, "accountId", "from", "to", "limit", "cursor")
+	h.listTransactions(w, r, owner, "")
+}
+
+func (h ledgerHandler) listTransactions(w http.ResponseWriter, r *http.Request, owner, accountID string) {
+	allowed := []string{"from", "to", "limit", "cursor"}
+	if accountID == "" {
+		allowed = append(allowed, "accountId")
+	}
+	values, err := ledgerQuery(r, allowed...)
 	if err != nil {
 		h.ledgerError(w, r, err)
 		return
 	}
-	query := ledger.ListQuery{
-		AccountID: values.Get("accountId"), From: values.Get("from"), To: values.Get("to"),
+	if accountID == "" {
+		accountID = values.Get("accountId")
 	}
+	query := ledger.ListQuery{AccountID: accountID, From: values.Get("from"), To: values.Get("to")}
 	if values.Has("limit") {
 		query.Limit, err = strconv.Atoi(values.Get("limit"))
 		if err != nil || query.Limit < 1 || query.Limit > 100 {

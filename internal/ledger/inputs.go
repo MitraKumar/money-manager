@@ -33,9 +33,7 @@ func (in AccountInput) Validate() error {
 	if !validText(in.Name) {
 		return &ValidationError{"name", "must be nonblank UTF-8 text without NUL"}
 	}
-	switch in.Kind {
-	case "cash", "bank", "savings", "investment", "property", "insurance", "loan", "overdraft", "credit_card", "debit_card":
-	default:
+	if !validAccountKind(in.Kind) {
 		return &ValidationError{"kind", "unknown account kind"}
 	}
 	if in.OpeningBalanceMinor < -MaxMinorAmount || in.OpeningBalanceMinor > MaxMinorAmount {

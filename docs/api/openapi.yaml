@@ -90,6 +90,33 @@ paths:
         '500': { $ref: '#/components/responses/ProfileUnavailable' }
         '503': { $ref: '#/components/responses/LedgerUnavailable' }
   /accounts:
+    get:
+      operationId: listAccounts
+      summary: List the signed-in owner's accounts grouped by type
+      description: >
+        Groups are ordered by kind. Within a group, lower sortOrder values come
+        first; ties use creation time and ID. Hidden and archived accounts are
+        omitted unless their respective flags are set. The accounting-date
+        total includes every active account not excluded from totals, even if
+        hidden. It never includes archived accounts.
+      parameters:
+        - name: includeHidden
+          in: query
+          schema: { type: boolean, default: false }
+        - name: includeArchived
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Grouped accounts and the exact total as of today in the ledger timezone.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountList' }
+              example: { currency: INR, balanceAsOf: '2026-12-09', totalBalanceMinor: '0', groups: [] }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
     post:
       operationId: createAccount
       summary: Create a ledger account
@@ -144,6 +171,73 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Account' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
+    patch:
+      operationId: updateAccount
+      summary: Update a ledger account's settings
+      description: >
+        Only supplied fields change. Opening date and opening balance are
+        immutable. Hiding only changes visibility, not balances or eligibility
+        for new entries. Archiving keeps historical balances and activity but
+        prevents new entries until restored. Use sortOrder to move an account
+        within its kind.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ID' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountUpdate' }
+            example: { name: Everyday checking, sortOrder: 0, hidden: false }
+      responses:
+        '200':
+          description: Updated account and its current balance.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
+  /accounts/{id}/activity:
+    get:
+      operationId: listAccountActivity
+      summary: List the account's confirmed transactions newest first
+      description: >
+        Includes both directions of transfers and remains available for hidden
+        and archived accounts. Date bounds are inclusive. A cursor is bound
+        to the ledger owner, account and dates.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ID' }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: cursor
+          in: query
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Matching transactions and an optional cursor for the next page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TransactionPage' }
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/OnboardingRequired' }
@@ -220,14 +314,7 @@ paths:
           description: Matching transactions and an optional cursor for the next page.
           content:
             application/json:
-              schema:
-                type: object
-                required: [items]
-                properties:
-                  items:
-                    type: array
-                    items: { $ref: '#/components/schemas/Transaction' }
-                  nextCursor: { type: string }
+              schema: { $ref: '#/components/schemas/TransactionPage' }
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/OnboardingRequired' }
@@ -346,24 +433,65 @@ components:
           onboardingComplete: { const: true }
       then:
         required: [id, currency, timezone]
+    AccountKind:
+      type: string
+      enum: [cash, bank, savings, investment, property, insurance, loan, overdraft, credit_card, debit_card]
+    AccountSortOrder:
+      type: integer
+      minimum: 0
+      maximum: 2147483647
+      description: New accounts start at 2147483647, after explicitly ordered accounts.
+    AccountUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1 }
+        kind: { $ref: '#/components/schemas/AccountKind' }
+        hidden: { type: boolean }
+        archived: { type: boolean }
+        excludeFromTotals: { type: boolean }
+        sortOrder: { $ref: '#/components/schemas/AccountSortOrder' }
     NewAccount:
       type: object
       required: [name, kind, openingBalanceMinor, openingDate]
       properties:
         name: { type: string, minLength: 1 }
-        kind: { type: string, enum: [cash, bank, savings, investment, property, insurance, loan, overdraft, credit_card, debit_card] }
+        kind: { $ref: '#/components/schemas/AccountKind' }
         openingBalanceMinor: { $ref: '#/components/schemas/MinorAmount' }
         openingDate: { type: string, format: date }
     Account:
       allOf:
         - $ref: '#/components/schemas/NewAccount'
         - type: object
-          required: [id, currency, balanceMinor, balanceAsOf]
+          required: [id, currency, balanceMinor, balanceAsOf, hidden, archived, excludeFromTotals, sortOrder]
           properties:
             id: { $ref: '#/components/schemas/ID' }
             currency: { $ref: '#/components/schemas/Currency' }
             balanceMinor: { $ref: '#/components/schemas/AggregateMinorAmount' }
             balanceAsOf: { type: string, format: date }
+            hidden: { type: boolean }
+            archived: { type: boolean }
+            excludeFromTotals: { type: boolean }
+            sortOrder: { $ref: '#/components/schemas/AccountSortOrder' }
+    AccountList:
+      type: object
+      required: [currency, balanceAsOf, totalBalanceMinor, groups]
+      properties:
+        currency: { $ref: '#/components/schemas/Currency' }
+        balanceAsOf: { type: string, format: date }
+        totalBalanceMinor: { $ref: '#/components/schemas/AggregateMinorAmount' }
+        groups:
+          type: array
+          items:
+            type: object
+            required: [kind, items]
+            properties:
+              kind: { $ref: '#/components/schemas/AccountKind' }
+              items:
+                type: array
+                minItems: 1
+                items: { $ref: '#/components/schemas/Account' }
     NewTransaction:
       type: object
       required: [id, kind, accountId, amountMinor, occurredOn, description]
@@ -396,6 +524,14 @@ components:
           properties:
             currency: { $ref: '#/components/schemas/Currency' }
             revision: { type: integer, minimum: 1 }
+    TransactionPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Transaction' }
+        nextCursor: { type: string }
     MonthlyReport:
       type: object
       required: [month, currency, incomeMinor, expenseMinor, netMinor]

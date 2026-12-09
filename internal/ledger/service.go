@@ -17,9 +17,13 @@ var (
 type Account struct {
 	ID string
 	AccountInput
-	Currency     string
-	BalanceMinor string // exact decimal integer; may exceed the entry amount range
-	BalanceAsOf  string
+	Currency          string
+	BalanceMinor      string // exact decimal integer; may exceed the entry amount range
+	BalanceAsOf       string
+	Hidden            bool
+	Archived          bool
+	ExcludeFromTotals bool
+	SortOrder         int32
 }
 
 // AccountCreation reports whether a key created a new account or replayed it.
@@ -66,6 +70,8 @@ type Creation struct {
 type Store interface {
 	CreateAccount(context.Context, string, string, AccountInput, time.Time) (AccountCreation, error)
 	Account(context.Context, string, string, time.Time) (Account, error)
+	ListAccounts(context.Context, string, AccountListQuery, time.Time) (AccountList, error)
+	UpdateAccount(context.Context, string, string, AccountUpdate, time.Time) (Account, error)
 	CreateTransaction(context.Context, string, TransactionInput) (Creation, error)
 	List(context.Context, string, ListQuery) (Page, error)
 }
