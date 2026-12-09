@@ -2,10 +2,12 @@
 package postgres
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/MitraKumar/money-manager/internal/ledger"
@@ -28,8 +30,10 @@ const createAccount = `
 		SELECT id, currency_code, ($6::timestamptz AT TIME ZONE timezone)::date AS as_of
 		FROM users WHERE id = $1::text::uuid
 	), created AS (
-		INSERT INTO accounts (id, user_id, name, kind, opening_balance_minor, opening_date)
-		SELECT gen_random_uuid(), id, $2, $3, $4, $5::text::date FROM owner
+		INSERT INTO accounts (id, user_id, name, kind, opening_balance_minor, opening_date,
+			creation_request_id, creation_request_hash)
+		SELECT gen_random_uuid(), id, $2, $3, $4, $5::text::date, $7::text::uuid, $8 FROM owner
+		ON CONFLICT (user_id, creation_request_id) DO NOTHING
 		RETURNING *
 	)
 	SELECT a.id::text, a.name, a.kind, a.opening_balance_minor, to_char(a.opening_date, 'YYYY-MM-DD'),
@@ -37,9 +41,46 @@ const createAccount = `
 		(CASE WHEN a.opening_date > o.as_of THEN 0 ELSE a.opening_balance_minor END)::text
 	FROM created a JOIN owner o ON a.user_id = o.id`
 
-func (s *LedgerStore) CreateAccount(ctx context.Context, ownerID string, in ledger.AccountInput, now time.Time) (ledger.Account, error) {
-	return scanAccount(s.pool.QueryRow(ctx, createAccount,
-		ownerID, in.Name, in.Kind, in.OpeningBalanceMinor, in.OpeningDate, now))
+func (s *LedgerStore) CreateAccount(ctx context.Context, ownerID, key string, in ledger.AccountInput, now time.Time) (ledger.AccountCreation, error) {
+	// Version the canonical request fields independently of the evolving API and
+	// account row. Do not copy the original account name or balance into retry metadata.
+	payload, err := json.Marshal(struct {
+		Version             int
+		Name                string
+		Kind                string
+		OpeningBalanceMinor int64
+		OpeningDate         string
+	}{1, in.Name, in.Kind, in.OpeningBalanceMinor, in.OpeningDate})
+	if err != nil {
+		return ledger.AccountCreation{}, fmt.Errorf("encode account creation fields: %w", err)
+	}
+	digest := sha256.Sum256(payload)
+	account, err := scanAccount(s.pool.QueryRow(ctx, createAccount,
+		ownerID, in.Name, in.Kind, in.OpeningBalanceMinor, in.OpeningDate, now, key, digest[:]))
+	if err == nil {
+		return ledger.AccountCreation{Account: account, Created: true}, nil
+	}
+	if !errors.Is(err, ledger.ErrNotFound) {
+		return ledger.AccountCreation{}, err
+	}
+
+	// Use a separate statement after ON CONFLICT so it sees a concurrent winner
+	// that committed after the insert statement's READ COMMITTED snapshot.
+	var id string
+	var original []byte
+	err = s.pool.QueryRow(ctx, `SELECT id::text, creation_request_hash FROM accounts
+		WHERE user_id = $1::text::uuid AND creation_request_id = $2::text::uuid`, ownerID, key).Scan(&id, &original)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ledger.AccountCreation{}, ledger.ErrNotFound
+	}
+	if err != nil {
+		return ledger.AccountCreation{}, fmt.Errorf("read prior account creation: %w", err)
+	}
+	if !bytes.Equal(original, digest[:]) {
+		return ledger.AccountCreation{}, ledger.ErrAccountCreationConflict
+	}
+	account, err = s.Account(ctx, ownerID, id, now)
+	return ledger.AccountCreation{Account: account}, err
 }
 
 const readAccount = `
@@ -70,21 +111,16 @@ type scanner interface {
 
 func scanAccount(r scanner) (ledger.Account, error) {
 	var a ledger.Account
-	var balance string
 	err := r.Scan(&a.ID, &a.Name, &a.Kind, &a.OpeningBalanceMinor, &a.OpeningDate,
-		&a.Currency, &a.BalanceAsOf, &balance)
+		&a.Currency, &a.BalanceAsOf, &a.BalanceMinor)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ledger.Account{}, ledger.ErrNotFound
 	}
 	if err != nil {
 		return ledger.Account{}, fmt.Errorf("read ledger account: %w", err)
 	}
-	// PostgreSQL returns SUM(bigint) as numeric. Read its exact text form
-	// rather than a floating-point amount or a truncating conversion.
-	a.BalanceMinor, err = strconv.ParseInt(balance, 10, 64)
-	if err != nil || a.BalanceMinor < -ledger.MaxMinorAmount || a.BalanceMinor > ledger.MaxMinorAmount {
-		return ledger.Account{}, ledger.ErrBalanceOutOfRange
-	}
+	// SUM(bigint) is PostgreSQL numeric. Its integer text form remains exact
+	// when the derived balance exceeds the range of a single transaction.
 	return a, nil
 }
 

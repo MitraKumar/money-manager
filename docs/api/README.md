@@ -31,6 +31,23 @@ The check validates the OpenAPI 3.1 structure, the `/api/v1` server prefix, and 
 
 Pull requests run the same validation through `make check` as part of the web test suite.
 
+## Amounts and retries
+
+Single-entry amounts and opening balances remain JSON integers. Derived account
+balances and monthly income, expense, and net totals are decimal strings, such
+as `"9007199254740993"`. Use exact integer math (for example, JavaScript
+`BigInt`), not `Number`, to preserve every minor unit.
+
+Use a UUID in `Idempotency-Key` for account creation. Keep the same key and
+body when retrying a timeout or a lost response. The endpoint returns 201 for
+the new account, 200 with a current snapshot of that same account on retry, or
+409 if the key is reused with different fields. Different owners can use the
+same key independently. For transaction creation, reuse the transaction UUID.
+
+The ledger API bounds operations to five seconds, returns 503 on a deadline,
+and includes an `X-Request-ID` for diagnosing failures. It does not log request
+bodies, credentials, ledger values, or raw database error details.
+
 ## Ledger verification scenario
 
 Use dates in December 2026 and amounts in paise. Send a verified user identity through the HTTP authentication boundary. Use a second identity for isolation checks.
@@ -38,12 +55,13 @@ Use dates in December 2026 and amounts in paise. Send a verified user identity t
 | Step | HTTP request | Expected result |
 | --- | --- | --- |
 | Check identity | `GET /api/v1/me` | Returns the signed-in user, INR, and Asia/Kolkata. |
-| Create checking and savings | `POST /api/v1/accounts` twice | Opening balances are 100000 and 0. |
+| Create checking and savings | `POST /api/v1/accounts` twice with distinct `Idempotency-Key` UUIDs | Opening balances are 100000 and 0. |
+| Retry account creation | Repeat the same key and fields | Returns 200 with the same account ID, without creating a duplicate. |
 | Record income and an expense | `POST /api/v1/transactions` twice | Record 50000 income and a 10000 expense in checking. Its balance is 140000. |
 | Transfer to savings | `POST /api/v1/transactions` | A transfer of 30000 leaves 110000 in checking and 30000 in savings. |
 | Read balances | `GET /api/v1/accounts/{id}` for each account | Both balances match the ledger. |
 | Filter by destination account | `GET /api/v1/transactions?accountId=SAVINGS_ID` | The incoming transfer appears once. |
-| Read monthly cash flow | `GET /api/v1/reports/monthly?month=2026-12` | Income is 50000, expenses are 10000, and net cash flow is 40000. |
+| Read monthly cash flow | `GET /api/v1/reports/monthly?month=2026-12` | Income is `"50000"`, expenses are `"10000"`, and net cash flow is `"40000"`. |
 | Retry the transfer | Repeat the transfer request with the same UUID and fields | Returns 200 and leaves both balances unchanged. |
 | Reuse the transfer ID with a different amount | Repeat the UUID with a changed amount | Returns 409 and leaves both balances unchanged. |
 | Try another user's account | Read or move funds using the first user's account ID as the second user | Returns 404 and exposes no account details. |
