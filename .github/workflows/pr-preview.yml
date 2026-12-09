@@ -4,49 +4,59 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open pull request number
+        required: true
+        type: number
 
 permissions:
   contents: read
 
-concurrency:
-  group: cloud-run-preview-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
-
 jobs:
   check:
-    if: github.event.action != 'closed'
+    if: ${{ github.event.action != 'closed' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
-      docs_only: ${{ steps.scope.outputs.docs_only }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+      merge_sha: ${{ steps.pr.outputs.merge_sha }}
     steps:
+      - name: Resolve the PR merge commit
+        id: pr
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Enter a positive pull request number."
+            exit 1
+          fi
+
+          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+          if ! jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .state == "open" and .base.ref == "main" and .head.repo.full_name == $repo
+          ' <<< "$pr" > /dev/null; then
+            echo "::error::Select an open PR targeting main from this repository."
+            exit 1
+          fi
+
+          if ! jq -e '.mergeable == true and (.merge_commit_sha | type == "string")' <<< "$pr" > /dev/null; then
+            echo "::error::GitHub has no mergeable revision for this PR yet."
+            exit 1
+          fi
+
+          jq -r '"head_sha=\(.head.sha)", "merge_sha=\(.merge_commit_sha)"' <<< "$pr" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v6
         with:
+          ref: ${{ steps.pr.outputs.merge_sha || github.sha }}
           persist-credentials: false
-          fetch-depth: 2
-      - name: Detect docs-only changes
-        id: scope
-        shell: bash
-        run: |
-          # Compare the tested merge commit with its base parent.
-          # Disable rename detection so moves across docs/ count on both sides.
-          docs_only=false
-          paths="$RUNNER_TEMP/preview-changed-paths"
-          if git rev-parse --verify --quiet 'HEAD^2' > /dev/null &&
-             git diff --no-renames --name-only -z 'HEAD^1' HEAD > "$paths"; then
-            while IFS= read -r -d '' path; do
-              case "$path" in
-                docs/*) docs_only=true ;;
-                *) docs_only=false; break ;;
-              esac
-            done < "$paths"
-          else
-            echo "::warning::Could not verify the PR merge diff; leaving the preview enabled."
-          fi
-          printf 'docs_only=%s\n' "$docs_only" >> "$GITHUB_OUTPUT"
-          if [[ "$docs_only" == true ]]; then
-            echo "Cloud Run preview skipped: all PR changes are under docs/." >> "$GITHUB_STEP_SUMMARY"
-          fi
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
@@ -61,10 +71,14 @@ jobs:
   preview:
     if: >-
       ${{ always() && !cancelled() &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          (github.event.action == 'closed' ||
-           (needs.check.result == 'success' && needs.check.outputs.docs_only != 'true')) }}
+          ((github.event_name == 'pull_request' && github.event.action == 'closed' &&
+            github.event.pull_request.head.repo.full_name == github.repository) ||
+           (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+            needs.check.result == 'success')) }}
     needs: check
+    concurrency:
+      group: cloud-run-preview-pr-${{ inputs.pr_number || github.event.pull_request.number }}
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -76,7 +90,7 @@ jobs:
       PREVIEW_REGION: ${{ vars.GCP_PREVIEW_REGION }}
       PREVIEW_SERVICE: ${{ vars.GCP_PREVIEW_SERVICE || 'money-manager-preview' }}
       PREVIEW_REPOSITORY: ${{ vars.GCP_PREVIEW_REPOSITORY || 'money-manager-preview' }}
-      PREVIEW_TAG: pr-${{ github.event.pull_request.number }}
+      PREVIEW_TAG: pr-${{ inputs.pr_number || github.event.pull_request.number }}
     steps:
       - name: Validate preview configuration
         env:
@@ -91,16 +105,18 @@ jobs:
           done
 
       - uses: actions/checkout@v6
-        if: github.event.action != 'closed'
+        if: github.event_name == 'workflow_dispatch'
         with:
+          ref: ${{ needs.check.outputs.merge_sha }}
           persist-credentials: false
 
       - name: Build the preview image
-        if: github.event.action != 'closed'
+        if: github.event_name == 'workflow_dispatch'
         env:
+          MERGE_SHA: ${{ needs.check.outputs.merge_sha }}
           VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
         run: |
-          image="$PREVIEW_REGION-docker.pkg.dev/$PREVIEW_PROJECT/$PREVIEW_REPOSITORY/app:$GITHUB_SHA"
+          image="$PREVIEW_REGION-docker.pkg.dev/$PREVIEW_PROJECT/$PREVIEW_REPOSITORY/app:$MERGE_SHA"
           docker build --build-arg VITE_CLERK_PUBLISHABLE_KEY --tag "$image" .
           printf 'PREVIEW_IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
 
@@ -113,16 +129,20 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
 
       - name: Deploy, verify, and publish the preview URL
-        if: github.event.action != 'closed'
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          HEAD_SHA: ${{ needs.check.outputs.head_sha }}
+          MERGE_SHA: ${{ needs.check.outputs.merge_sha }}
         run: |
-          current_head="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq 'select(.state == "open" and .base.ref == "main") | .head.sha')"
-          if [[ "$current_head" != "$HEAD_SHA" ]]; then
-            echo "Skipping a closed or superseded PR revision."
-            exit 0
+          pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
+          if ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg head "$HEAD_SHA" --arg merge "$MERGE_SHA" '
+            .state == "open" and .base.ref == "main" and .head.repo.full_name == $repo and
+            .head.sha == $head and .merge_commit_sha == $merge
+          ' <<< "$pr" > /dev/null; then
+            echo "::error::The PR closed or its merge commit changed. Run the workflow again for an open PR."
+            exit 1
           fi
 
           gcloud run services describe "$PREVIEW_SERVICE" \

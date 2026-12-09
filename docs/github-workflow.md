@@ -28,4 +28,4 @@ Apply requested changes on the same branch. Rerun affected checks and update the
 
 ## CI and preview deployments
 
-The [PR preview workflow](../.github/workflows/pr-preview.yml) runs checks on PRs targeting `main`. After checks pass, same-repository PRs get a tagged Cloud Run preview and a comment with its URL. Closing or merging the PR removes the tag. See the [preview setup guide](cloud-run-preview-setup.md) for GitHub variables, Google Cloud permissions, and lifecycle testing.
+The [PR preview workflow](../.github/workflows/pr-preview.yml) runs checks on PRs targeting `main`. To deploy a tagged Cloud Run preview for a same-repository PR, go to **Actions → PR preview → Run workflow**, select `main`, and enter the PR number. The workflow checks the PR merge commit before deploying and posts the URL on the PR. Closing or merging the PR removes the tag. See the [preview setup guide](cloud-run-preview-setup.md) for GitHub variables, Google Cloud permissions, and lifecycle testing.

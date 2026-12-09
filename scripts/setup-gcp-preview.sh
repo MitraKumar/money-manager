@@ -57,7 +57,11 @@ if ! gcloud iam workload-identity-pools describe "$pool" --location=global \
     --project "$project" --display-name="Money Manager PR previews"
 fi
 
-condition="assertion.repository_id == '$repo_id' && assertion.event_name == 'pull_request' && assertion.base_ref == 'main' && assertion.workflow_ref.startsWith('$github_repo/.github/workflows/pr-preview.yml@')"
+workflow_ref="$github_repo/.github/workflows/pr-preview.yml@"
+condition="assertion.repository_id == '$repo_id' && (
+  (assertion.event_name == 'pull_request' && assertion.base_ref == 'main' && assertion.workflow_ref.startsWith('$workflow_ref')) ||
+  (assertion.event_name == 'workflow_dispatch' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref == '${workflow_ref}refs/heads/main')
+)"
 provider_options=(
   --project "$project" --location=global --workload-identity-pool "$pool"
   --issuer-uri=https://token.actions.githubusercontent.com
@@ -103,4 +107,4 @@ gh variable set GCP_PREVIEW_REPOSITORY --repo "$github_repo" --body "$repository
 gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --repo "$github_repo" --body "$wif_provider"
 gh variable set GCP_PREVIEW_DEPLOYER --repo "$github_repo" --body "$deployer"
 
-printf 'Preview resources configured. Open a same-repository PR targeting main to verify deployment.\n'
+printf 'Preview resources configured. Run PR preview from main with an open PR number to verify deployment.\n'
