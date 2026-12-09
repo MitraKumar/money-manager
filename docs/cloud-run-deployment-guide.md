@@ -53,7 +53,7 @@ Start with the first application error in the revision logs. A failed startup pr
 
 ## Roll back application traffic
 
-Route traffic to the last working revision, then repeat the release checks.
+Cancel any queued or in-progress production release runs in GitHub Actions and wait for them to stop. Route traffic to the last working revision, then repeat the release checks.
 
 ```sh
 gcloud run services update-traffic YOUR_SERVICE_NAME \
@@ -70,11 +70,11 @@ The repository has a [Cloud Run PR preview workflow](cloud-run-preview-setup.md)
 
 ## Deploy a GitHub release
 
-The [Cloud Run release workflow](../.github/workflows/cloud-run-release.yml) runs when a stable GitHub release is published. Create the release from a tag on a commit in `main` that includes this workflow. The workflow tests and builds the tagged commit, pushes the image to Artifact Registry, and deploys its immutable digest. After Cloud Run accepts the new revision, the workflow routes all production traffic to it and records the revision and URL in the run summary. Drafts, prereleases, and tag pushes alone do not deploy. [GitHub release events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
+The [Cloud Run release workflow](../.github/workflows/cloud-run-release.yml) runs when a stable GitHub release is published. Create the release from a tag on a commit in `main` that includes this workflow. The workflow tests and builds the tagged commit, pushes the image to Artifact Registry, and deploys its immutable digest. The workflow uses the new revision’s temporary tagged URL to check that React loads, the database is healthy, and the Clerk profile route requires authentication. It promotes the revision only if those checks pass and the existing traffic allocation still matches the one captured before deployment. The run summary records the revision and service URL. Drafts, prereleases, and tag pushes alone do not deploy. [GitHub release events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release)
 
 ### Configure production once
 
-Create the production Cloud Run service and Docker repository in Artifact Registry. Enable the Cloud Run, Artifact Registry, IAM Service Account Credentials, and Security Token Service APIs. Configure the service's runtime identity, invocation policy, database connection, and Clerk verification settings before the first automated deployment. Apply any required database migrations separately before publishing a release.
+Create the production Cloud Run service and Docker repository in Artifact Registry. Enable the Cloud Run, Artifact Registry, IAM Service Account Credentials, and Security Token Service APIs. Configure the service's runtime identity, invocation policy, database connection, and Clerk verification settings before the first automated deployment. The tagged URL must be reachable from the GitHub-hosted runner and allow browser traffic through to the app’s Clerk authentication boundary. Apply any required database migrations separately before publishing a release.
 
 Create a dedicated production deployment service account and a GitHub Workload Identity Federation provider. Use `https://token.actions.githubusercontent.com` as the issuer and map `google.subject=assertion.sub` and `attribute.repository_id=assertion.repository_id`. Set the provider condition below, replacing `REPOSITORY_ID` with the repository's numeric ID. Get the ID with `gh api repos/MitraKumar/money-manager --jq .id`.
 
@@ -97,6 +97,6 @@ Create a GitHub environment named `production` and add these environment variabl
 | `GCP_RELEASE_REPOSITORY` | Docker repository name in Artifact Registry |
 | `GCP_RELEASE_WORKLOAD_IDENTITY_PROVIDER` | Full resource name of the production federation provider |
 | `GCP_RELEASE_DEPLOYER` | Production deployment service account email |
-| `VITE_CLERK_PUBLISHABLE_KEY` | Production Clerk publishable key for the frontend build, if Clerk is enabled |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Required live Clerk publishable key for the frontend build |
 
-Keep application secrets in Cloud Run and Secret Manager. After publishing the first release, check **Actions → Deploy release to Cloud Run**, then follow [Verify the release](#verify-the-release). To roll back, move traffic to the previous revision using the command above. Rerunning a release deploys that release's tagged commit again.
+Keep application secrets in Cloud Run and Secret Manager. After publishing the first release, check **Actions → Deploy release to Cloud Run**, then follow [Verify the release](#verify-the-release). To roll back, move traffic to the previous revision using the command above. The workflow records the latest deployment attempt on the service as `github-release-run`. Reruns of older releases stop once a newer run has deployed a revision. Use the manual traffic rollback procedure to restore an earlier revision.
