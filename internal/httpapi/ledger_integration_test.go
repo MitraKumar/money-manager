@@ -1,8 +1,11 @@
-package httpapi_test
+package httpapi
 
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -14,7 +17,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/MitraKumar/money-manager/internal/httpapi"
 	"github.com/MitraKumar/money-manager/internal/ledger"
 	"github.com/MitraKumar/money-manager/internal/postgres"
 	"github.com/MitraKumar/money-manager/internal/testdb"
@@ -50,25 +52,46 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 	pool := testdb.Open(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	defer cancel()
-	first, second := testdb.Owner(ctx, t, pool), testdb.Owner(ctx, t, pool)
 	store := postgres.NewLedgerStore(pool)
 	service := ledger.NewService(store, func() time.Time {
 		return time.Date(2026, 12, 8, 20, 0, 0, 0, time.UTC)
 	})
 	mux := http.NewServeMux()
-	// The disposable fixture resolver is registered only on this test server.
-	httpapi.RegisterLedger(mux, service, store, func(r *http.Request) (string, error) {
-		switch r.Header.Get("Authorization") {
-		case "Bearer fixture-one":
-			return first, nil
-		case "Bearer fixture-two":
-			return second, nil
-		case "Bearer fixture-without-onboarding":
-			return "", httpapi.ErrLedgerOnboardingRequired
-		default:
-			return "", httpapi.ErrUnauthenticated
-		}
-	})
+	signingKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	verifier, err := NewClerkSessionVerifier(clerkFixtureConfig(t, signingKey.Public()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	profiles := ledger.NewProfiles(store)
+	RegisterProfiles(mux, verifier, profiles)
+	RegisterLedger(mux, service, store, ClerkLedgerOwner(verifier, profiles))
+	// Each invocation creates fresh synthetic identities through the public HTTP
+	// onboarding route, never by injecting an owner ID or reusing live tokens.
+	tokens := make(map[string]string)
+	for _, label := range []string{"fixture-one", "fixture-two", "fixture-without-onboarding"} {
+		subject := "ledger-http-test-" + rand.Text()
+		claims := clerkFixtureClaims()
+		claims["sub"] = subject
+		tokens[label] = signClerkFixture(t, signingKey, claims)
+		t.Cleanup(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			for _, stmt := range []string{
+				`DELETE FROM transactions WHERE user_id IN (
+					SELECT id FROM users WHERE identity_issuer=$1 AND identity_subject=$2)`,
+				`DELETE FROM accounts WHERE user_id IN (
+					SELECT id FROM users WHERE identity_issuer=$1 AND identity_subject=$2)`,
+				`DELETE FROM users WHERE identity_issuer=$1 AND identity_subject=$2`,
+			} {
+				if _, err := pool.Exec(ctx, stmt, clerkFixtureIssuer, subject); err != nil {
+					t.Errorf("remove HTTP fixture: %v", err)
+				}
+			}
+		})
+	}
 	server := httptest.NewServer(mux)
 	defer server.Close()
 
@@ -97,8 +120,12 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 		for _, key := range keys {
 			req.Header.Add("Idempotency-Key", key)
 		}
+		if signed, ok := tokens[token]; ok {
+			token = signed
+		}
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)
+			req.Header.Set("Origin", ledgerBrowser)
 		}
 		res, err := server.Client().Do(req)
 		if err != nil {
@@ -163,6 +190,31 @@ func TestLedgerHTTPAgainstPostgres(t *testing.T) {
 		if err.Code != code || err.Message == "" {
 			t.Fatalf("error response = %+v; want %q", err, code)
 		}
+	}
+
+	onboard := func(token string) profileResponse {
+		t.Helper()
+		const me, onboarding = "/api/v1/me", "/api/v1/onboarding"
+		start := decodeLedgerResponse[profileResponse](t, send(http.MethodGet, me, token, nil, http.StatusOK))
+		if start != (profileResponse{}) {
+			t.Fatalf("new profile = %+v; expected no onboarding", start)
+		}
+		checkError(send(http.MethodGet, "/api/v1/transactions", token, nil, http.StatusForbidden), "onboarding_required")
+		preferences := json.RawMessage(`{"currency":"INR","timezone":"Asia/Kolkata"}`)
+		created := decodeLedgerResponse[profileResponse](t, send(http.MethodPut, onboarding, token, preferences, http.StatusOK))
+		if !created.OnboardingComplete || created.ID == "" || created.Currency != "INR" || created.Timezone != "Asia/Kolkata" {
+			t.Fatalf("onboarded profile = %+v", created)
+		}
+		persisted := decodeLedgerResponse[profileResponse](t, send(http.MethodGet, me, token, nil, http.StatusOK))
+		if persisted != created {
+			t.Fatalf("persisted profile = %+v, want %+v", persisted, created)
+		}
+		return persisted
+	}
+	first := onboard("fixture-one").ID
+	second := onboard("fixture-two").ID
+	if first == second {
+		t.Fatal("separate signed identities resolved to the same profile")
 	}
 
 	checking := account("fixture-one", "Checking", 100000)
@@ -313,7 +365,7 @@ func decodeLedgerResponse[T any](t *testing.T, body []byte) T {
 
 func TestLedgerRoutesFailClosedWithoutOwnerResolver(t *testing.T) {
 	mux := http.NewServeMux()
-	httpapi.RegisterLedger(mux, nil, nil, nil)
+	RegisterLedger(mux, nil, nil, nil)
 	for _, route := range []struct{ method, path string }{
 		{http.MethodPost, "/api/v1/accounts"},
 		{http.MethodGet, "/api/v1/accounts/account-id"},

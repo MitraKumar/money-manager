@@ -52,11 +52,12 @@ bodies, credentials, ledger values, or raw database error details.
 
 ## Ledger verification scenario
 
-Use dates in December 2026 and amounts in paise. Send a verified user identity through the HTTP authentication boundary. Use a second identity for isolation checks.
+Use dates in December 2026 and amounts in paise. Send a browser bearer token through the same verification and owner resolution used by the Go server. Use a second signed-in identity for isolation checks.
 
 | Step | HTTP request | Expected result |
 | --- | --- | --- |
-| Check identity | `GET /api/v1/me` | Returns the signed-in user, INR, and Asia/Kolkata. |
+| Check new identity | `GET /api/v1/me` | Returns `onboardingComplete: false` and no ledger ID. |
+| Complete onboarding | `PUT /api/v1/onboarding` with INR and Asia/Kolkata, then `GET /api/v1/me` | Returns the persisted profile ID and preferences for this identity. |
 | Create checking and savings | `POST /api/v1/accounts` twice with distinct `Idempotency-Key` UUIDs | Opening balances are 100000 and 0. |
 | Retry account creation | Repeat the same key and fields | Returns 200 with the same account ID, without creating a duplicate. |
 | Record income and an expense | `POST /api/v1/transactions` twice | Record 50000 income and a 10000 expense in checking. Its balance is 140000. |
@@ -78,7 +79,12 @@ MONEY_MANAGER_TEST_DATABASE_URL='postgres://money_manager:money_manager_local@12
   go test -count=1 ./internal/httpapi -run '^Test(Ledger|Profile)HTTPAgainstPostgres$'
 ```
 
-The ledger test seeds two INR owners in Asia/Kolkata and injects their identities
-in the test server. The profile test signs synthetic Clerk tokens locally and
-persists onboarding preferences in the disposable database. Both tests run
-without Clerk or Neon credentials.
+The ledger test signs two synthetic Clerk browser sessions locally, completes
+onboarding over HTTP, and then uses the resulting identities to exercise the
+ledger. The profile test also verifies onboarding errors, expiration, and
+preference retries. Both tests run without Clerk or Neon credentials.
+
+The [Ledger integration check](../../.github/workflows/ledger-integration.yml)
+applies all Goose migrations to a fresh local Postgres database in each PR run,
+tests the HTTP and Postgres packages, and deletes the test database. It does not
+deploy a preview or connect to staging.
