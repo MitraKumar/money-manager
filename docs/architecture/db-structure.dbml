@@ -6,8 +6,9 @@ Project money_manager_mvp {
   Clerk manages browser sessions. Go resolves users from verified Clerk claims.
   One currency per user in the MVP. Amounts are integer minor units of that currency.
   Go validates the currency and timezone and prevents currency changes once an account
-  exists. Tags, subcategories, budgets, receipts, recurrence, persisted drafts,
-  and MCP authorization storage are deferred. See migrations/ for the initial schema.
+  exists. Category organization and tag records are stored with each owner.
+  Transaction tag assignments, budgets, receipts, recurrence, persisted drafts,
+  and MCP authorization storage are deferred. See migrations/ for the SQL schema.
   '''
 }
 
@@ -66,14 +67,34 @@ Table categories {
   user_id uuid [not null, ref: > users.id]
   name text [not null]
   kind transaction_kind [not null]
+  parent_id uuid [note: 'Optional root category of the same owner and kind.']
   archived_at timestamptz
 
   indexes {
     (user_id, id, kind) [unique]
+    (user_id, parent_id) [note: 'Partial index for categories with a parent.']
   }
 
   checks {
     `kind IN ('income', 'expense')`
+    `parent_id <> id`
+  }
+
+  Note: 'Keep category ID and kind immutable so historical transaction references remain valid. The Go service allows one level of nesting and excludes archives from new entries.'
+}
+
+Table tags {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  name text [not null]
+  archived_at timestamptz
+
+  indexes {
+    (user_id, id) [unique]
+  }
+
+  checks {
+    `char_length(name) BETWEEN 1 AND 120 AND btrim(name) <> ''`
   }
 }
 
@@ -117,3 +138,4 @@ Table transactions {
 Ref: transactions.(user_id, account_id) > accounts.(user_id, id)
 Ref: transactions.(user_id, destination_account_id) > accounts.(user_id, id)
 Ref: transactions.(user_id, category_id, kind) > categories.(user_id, id, kind)
+Ref: categories.(user_id, parent_id, kind) > categories.(user_id, id, kind)

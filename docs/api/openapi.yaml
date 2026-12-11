@@ -320,6 +320,154 @@ paths:
         '403': { $ref: '#/components/responses/OnboardingRequired' }
         '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/LedgerUnavailable' }
+  /categories:
+    get:
+      operationId: listCategories
+      summary: List the signed-in owner's categories
+      description: Only active records are returned by default.
+      parameters:
+        - name: kind
+          in: query
+          description: Return only income or expense categories.
+          schema: { $ref: '#/components/schemas/CategoryKind' }
+        - name: includeArchived
+          in: query
+          description: Include archived records used by historical entries.
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: The owner's categories.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryList' }
+              example: { items: [{ id: 11111111-1111-4111-8111-111111111111, name: Food, kind: expense, archived: false }] }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
+    post:
+      operationId: createCategory
+      summary: Create a category
+      description: A subcategory requires an active root category of the same kind in the signed-in owner's ledger.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewCategory' }
+            example: { name: Food, kind: expense }
+      responses:
+        '201':
+          description: The created category.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+              example: { id: 11111111-1111-4111-8111-111111111111, name: Food, kind: expense, archived: false }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
+  /categories/{id}:
+    patch:
+      operationId: editCategory
+      summary: Edit, archive, or restore a category
+      description: >
+        Kind and identity are immutable; historical transactions keep their
+        category references. Omit parentId to leave it unchanged, or send null
+        to make the category a root. A category with children cannot be nested.
+        Archive or move all active children before archiving their parent.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ID' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryPatch' }
+            example: { name: Food and dining, parentId: null }
+      responses:
+        '200':
+          description: The updated category.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Category' }
+              example: { id: 11111111-1111-4111-8111-111111111111, name: Food, kind: expense, archived: false }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
+  /tags:
+    get:
+      operationId: listTags
+      summary: List the signed-in owner's tags
+      description: Only active records are returned by default.
+      parameters:
+        - name: includeArchived
+          in: query
+          description: Include archived records used by historical entries.
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: The owner's tags.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TagList' }
+              example: { items: [{ id: 33333333-3333-4333-8333-333333333333, name: Weekend, archived: false }] }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
+    post:
+      operationId: createTag
+      summary: Create a tag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewTag' }
+            example: { name: Weekend }
+      responses:
+        '201':
+          description: The created tag.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tag' }
+              example: { id: 33333333-3333-4333-8333-333333333333, name: Weekend, archived: false }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
+  /tags/{id}:
+    patch:
+      operationId: editTag
+      summary: Edit, archive, or restore a tag
+      description: Archived tags stay in storage and can be restored.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ID' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TagPatch' }
+            example: { name: Short trips }
+      responses:
+        '200':
+          description: The updated tag.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tag' }
+              example: { id: 33333333-3333-4333-8333-333333333333, name: Weekend, archived: false }
+        '400': { $ref: '#/components/responses/InvalidRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/OnboardingRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/LedgerUnavailable' }
   /reports/monthly:
     get:
       operationId: getMonthlyReport
@@ -418,6 +566,82 @@ components:
       type: string
       pattern: '^(0|[1-9][0-9]*)$'
       description: Exact nonnegative integer minor units encoded as base-10 text.
+    CategoryKind:
+      type: string
+      enum: [income, expense]
+    CatalogName:
+      type: string
+      minLength: 1
+      maxLength: 120
+      description: Nonblank name, trimmed before storage.
+    CategoryParent:
+      description: The owning root category UUID, or null for a root category.
+      oneOf:
+        - $ref: '#/components/schemas/ID'
+        - type: 'null'
+    NewCategory:
+      type: object
+      required: [name, kind]
+      additionalProperties: false
+      properties:
+        name: { $ref: '#/components/schemas/CatalogName' }
+        kind: { $ref: '#/components/schemas/CategoryKind' }
+        parentId: { $ref: '#/components/schemas/CategoryParent' }
+    CategoryPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: { $ref: '#/components/schemas/CatalogName' }
+        parentId: { $ref: '#/components/schemas/CategoryParent' }
+        archived: { type: boolean }
+    Category:
+      type: object
+      required: [id, name, kind, archived]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        name: { type: string }
+        kind: { $ref: '#/components/schemas/CategoryKind' }
+        parentId: { $ref: '#/components/schemas/ID' }
+        archived: { type: boolean }
+    CategoryList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Category' }
+    NewTag:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { $ref: '#/components/schemas/CatalogName' }
+    TagPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: { $ref: '#/components/schemas/CatalogName' }
+        archived: { type: boolean }
+    Tag:
+      type: object
+      required: [id, name, archived]
+      additionalProperties: false
+      properties:
+        id: { $ref: '#/components/schemas/ID' }
+        name: { $ref: '#/components/schemas/CatalogName' }
+        archived: { type: boolean }
+    TagList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Tag' }
     CurrentUser:
       type: object
       required: [onboardingComplete]

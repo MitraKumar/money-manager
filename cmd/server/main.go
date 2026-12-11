@@ -59,6 +59,7 @@ func run() error {
 		}
 		store := postgres.NewLedgerStore(pool)
 		profiles := ledger.NewProfiles(store)
+		httpapi.RegisterCatalog(mux, ledger.NewCatalog(store), httpapi.ClerkLedgerOwner(verifier, profiles))
 		httpapi.RegisterProfiles(mux, verifier, profiles)
 		httpapi.RegisterLedger(mux, ledger.NewService(store, nil), store, httpapi.ClerkLedgerOwner(verifier, profiles))
 	}
